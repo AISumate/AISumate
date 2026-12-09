@@ -7,20 +7,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { TranslationKey } from "@/lib/i18n";
+import {
+  DIRECTORY_DIRECT_IDS,
+  DIRECTORY_GROUPS,
+  directorySection,
+} from "@shared/directorySections";
 
 interface GroupedCategoryNavProps {
   activeTab: string;
   onChange: (tabValue: string) => void;
-}
-
-interface NavTab {
-  tabValue: string;
-  labelKey: TranslationKey;
-}
-
-interface NavGroup {
-  labelKey: TranslationKey;
-  tabs: NavTab[];
 }
 
 /**
@@ -38,65 +33,13 @@ interface NavGroup {
  * Home (the default tab) and AI Tools (the main catalogue) are direct buttons.
  * AI Tools keeps the slot it has always had, immediately before the groups.
  */
-const DIRECT_TABS: NavTab[] = [
-  { tabValue: "home", labelKey: "tabHome" },
-  { tabValue: "tools", labelKey: "tabTools" },
-];
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    labelKey: "groupModels",
-    tabs: [
-      { tabValue: "llms", labelKey: "tabLlms" },
-      { tabValue: "chatbots", labelKey: "tabChatbots" },
-      { tabValue: "freeApis", labelKey: "tabFreeApis" },
-    ],
-  },
-  {
-    labelKey: "groupCreate",
-    tabs: [
-      { tabValue: "videoImage", labelKey: "tabVideoImage" },
-      { tabValue: "musicVoice", labelKey: "tabMusicVoice" },
-      { tabValue: "designerTools", labelKey: "tabDesignerTools" },
-    ],
-  },
-  {
-    labelKey: "groupWork",
-    tabs: [
-      { tabValue: "businessProductivity", labelKey: "tabBusinessProductivity" },
-      { tabValue: "auSeoTools", labelKey: "tabAuSeoTools" },
-    ],
-  },
-  {
-    labelKey: "groupBuild",
-    tabs: [
-      { tabValue: "vibeCoding", labelKey: "tabVibeCoding" },
-      { tabValue: "freeLlmIde", labelKey: "tabFreeLlmIde" },
-      { tabValue: "mcpProviders", labelKey: "tabMcpProviders" },
-      { tabValue: "testingTools", labelKey: "tabTestingTools" },
-    ],
-  },
-  {
-    labelKey: "groupRun",
-    tabs: [
-      { tabValue: "aiInfra", labelKey: "tabAiInfra" },
-      { tabValue: "vpsCloud", labelKey: "tabVpsCloud" },
-      { tabValue: "hardware", labelKey: "tabHardware" },
-      { tabValue: "aiSecurity", labelKey: "tabAiSecurity" },
-    ],
-  },
-  {
-    labelKey: "groupDiscover",
-    tabs: [
-      // Our own writing — reads as something to discover, not something to create.
-      { tabValue: "aiMedia", labelKey: "iconAiMedia" },
-      { tabValue: "github", labelKey: "tabGithub" },
-      { tabValue: "aiInfluencers", labelKey: "iconAiInfluencers" },
-      { tabValue: "aiSites", labelKey: "iconAiSites" },
-      { tabValue: "aiDiscord", labelKey: "iconAiDiscord" },
-    ],
-  },
-];
+function labelFor(id: string): TranslationKey {
+  const section = directorySection(id);
+  if (!section) {
+    throw new Error(`Unknown directory section: ${id}`);
+  }
+  return section.labelKey as TranslationKey;
+}
 
 // Smaller pills below `sm` so the level-1 buttons stay compact on a phone.
 // With the Home button added there are 8, which wrap to three 343px rows at
@@ -121,36 +64,34 @@ export function GroupedCategoryNav({
     <div className="sticky top-20 z-30 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="container flex flex-wrap items-center justify-center gap-1 py-2 sm:gap-1.5 sm:py-2.5">
         {/* Direct buttons: the home page and the main catalogue. */}
-        {DIRECT_TABS.map(tab => (
+        {DIRECTORY_DIRECT_IDS.map(id => (
           <button
-            key={tab.tabValue}
+            key={id}
             type="button"
-            onClick={() => onChange(tab.tabValue)}
-            className={`${pillBase} ${activeTab === tab.tabValue ? pillActive : pillInactive}`}
+            onClick={() => onChange(id)}
+            className={`${pillBase} ${activeTab === id ? pillActive : pillInactive}`}
           >
-            {t(tab.labelKey)}
+            {t(labelFor(id))}
           </button>
         ))}
 
-        {NAV_GROUPS.map(group => {
-          const containsActive = group.tabs.some(
-            tab => tab.tabValue === activeTab
-          );
+        {DIRECTORY_GROUPS.map(group => {
+          const containsActive = group.sectionIds.some(id => id === activeTab);
           return (
             <DropdownMenu key={group.labelKey}>
               <DropdownMenuTrigger
                 className={`${pillBase} ${containsActive ? pillActive : pillInactive}`}
               >
-                {t(group.labelKey)}
+                {t(group.labelKey as TranslationKey)}
                 <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="min-w-[200px]">
-                {group.tabs.map(tab => {
-                  const isActive = tab.tabValue === activeTab;
+                {group.sectionIds.map(id => {
+                  const isActive = id === activeTab;
                   return (
                     <DropdownMenuItem
-                      key={tab.tabValue}
-                      onSelect={() => onChange(tab.tabValue)}
+                      key={id}
+                      onSelect={() => onChange(id)}
                       className={
                         isActive
                           ? "text-primary font-semibold data-[highlighted]:text-primary"
@@ -160,7 +101,7 @@ export function GroupedCategoryNav({
                       <Check
                         className={`h-4 w-4 shrink-0 ${isActive ? "text-primary opacity-100" : "opacity-0"}`}
                       />
-                      {t(tab.labelKey)}
+                      {t(labelFor(id))}
                     </DropdownMenuItem>
                   );
                 })}

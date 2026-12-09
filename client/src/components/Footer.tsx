@@ -31,7 +31,19 @@ export function Footer() {
         </div>
 
         {/* Standalone legal pages */}
-        <p className="mt-4 flex items-center justify-center gap-4 text-xs font-semibold">
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-semibold">
+          <Link
+            href="/about"
+            className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+          >
+            {t("aboutLink")}
+          </Link>
+          <Link
+            href="/contact"
+            className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+          >
+            {t("contactLink")}
+          </Link>
           <Link
             href="/privacy"
             className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
