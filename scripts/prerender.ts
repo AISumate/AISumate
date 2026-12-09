@@ -11,9 +11,11 @@
  *   • tools-static/<table>/<id>.html — a static twin of every listing's page
  *                       (name, description, review, outbound link) served to
  *                       bots at /tool/<table>/<id>; humans get the SPA there.
- *   • privacy.html / terms.html — static twins of the legal pages, from the
- *                       same shared/legalContent.ts the React pages render.
- *   • sitemap.xml     — home + legal + every tool URL.
+ *   • privacy.html / terms.html / about.html / contact.html — static twins
+ *                       of those pages, from the same shared modules the
+ *                       React pages render.
+ *   • llms.txt        — text/plain index of the real sections.
+ *   • sitemap.xml     — home + about + contact + legal + every canonical tool URL.
  *
  * Best-effort: if Teable is unreachable at build time it ships the shell and
  * legal pages without the catalogue, and never blocks a deploy.
@@ -38,6 +40,15 @@ import {
   fetchWeeklyViralGithubRepos,
 } from "../server/teable";
 import { PRIVACY, TERMS, type LegalDoc } from "../shared/legalContent";
+import { ABOUT, CONTACT, type InfoDoc } from "../shared/sitePages";
+import {
+  canonicalMap,
+  toolPath,
+  safeSegment,
+  type CanonicalListing,
+} from "../shared/canonicalListing";
+import { buildLlmsTxt } from "../shared/llmsTxt";
+import { SITE_URL } from "../shared/site";
 import { metaDescription } from "../shared/metaDescription";
 import { isLandingTable } from "../shared/simpleTables";
 import {
@@ -49,7 +60,6 @@ import { blogSlug } from "../shared/blogSlug";
 import { mshotsUrl } from "../shared/screenshot";
 import { proxyImg } from "../server/imgProxy";
 
-const SITE_URL = "https://www.aisumate.com";
 const OUT = path.resolve(process.cwd(), "dist/public");
 const INDEX_HTML = path.join(OUT, "index.html");
 const APP_HTML = path.join(OUT, "app.html");
@@ -59,18 +69,12 @@ const END = "<!--seo-prerender-end-->";
 const LD_START = "<!--seo-jsonld-start-->";
 const LD_END = "<!--seo-jsonld-end-->";
 
-interface Entry {
-  tableKey: string;
-  id: string;
-  name: string;
+interface Entry extends CanonicalListing {
   desc: string;
-  url: string;
   category: string;
   rating: number;
-  pros: string;
   cons: string;
   cost: string;
-  verdict: string;
   /** Curated gallery from the Teable "Images" column (may be empty). */
   images: string[];
   iconUrl: string;
@@ -225,122 +229,14 @@ ${opts.head ?? ""}<style>${STATIC_CSS}</style>
 <div class="wrap">
 <header><a href="/"><b>ai</b>sumate</a></header>
 ${opts.body}
-<footer><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+<footer><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 </div>
 </body>
 </html>`;
 }
 
-/* ------------------------- canonical de-duplication ------------------------ */
-
-/**
- * The same product is often listed in more than one table — a music tool sits
- * in both "AI Tools" and "Music & Voice", and the weekly picks / viral strips
- * re-list rows that already live elsewhere. Every copy used to get a static
- * page canonicalising to itself and its own sitemap entry, so crawlers saw
- * ~180 duplicate URLs and had to pick a winner themselves (Search Console
- * reports these as "duplicate without user-selected canonical"). Now one copy
- * is the canonical; the others point at it and stay out of the sitemap.
- */
-
-/** Rotating/promo surfaces: still real pages, but never the canonical copy. */
-const DEMOTED_TABLES = new Set([
-  "thisWeeksAiPicks",
-  "weeklyViralGithub",
-  "sumateTopRecommendations",
-  "ltds",
-]);
-
-/** Tie-break order when a listing sits in several evergreen tables. */
-const CANONICAL_RANK = [
-  "tools", "llms", "github", "videoImage", "musicVoice", "chatbots",
-  "freeApis", "freeLlmIde", "vibeCoding", "designerTools", "aiInfra",
-  "hardware", "testingTools", "aiSecurity", "businessProductivity",
-  "mcpProviders", "vpsCloud", "auSeoTools", "aiMedia", "aiInfluencers",
-  "aiSites", "aiDiscord",
-];
-
-/**
- * Identity of a listing: its outbound URL (host + path, normalised), because
- * two rows for the same product point at the same site. Falls back to the
- * name. Empty means "cannot be matched" — such a row is always its own
- * canonical, which is the safe direction to fail in.
- */
-function identityKey(e: Entry): string {
-  const raw = safeUrl(e.url);
-  if (raw) {
-    try {
-      const u = new URL(raw);
-      const host = u.hostname.replace(/^www\./, "").toLowerCase();
-      return `u:${host}${u.pathname.replace(/\/+$/, "").toLowerCase()}`;
-    } catch {
-      /* unparseable — fall through to the name */
-    }
-  }
-  const n = e.name.trim().toLowerCase();
-  return n ? `n:${n}` : "";
-}
-
-/**
- * A path segment reduced to characters that cannot escape a directory or
- * break out of an HTML attribute — the same reasoning as blogSlug(). Table
- * keys come from our own registry and Teable record ids are already
- * [A-Za-z0-9]+, so in practice this changes nothing; it is here because the
- * value lands in both `writeFileSync` and a `href`, and a single bad record
- * should not be able to write outside dist/public.
- */
-function safeSegment(s: string): string {
-  return String(s ?? "").replace(/[^A-Za-z0-9_-]/g, "");
-}
-
-function toolPath(e: Entry): string {
-  return `/tool/${safeSegment(e.tableKey)}/${safeSegment(e.id)}`;
-}
-
-/**
- * Which copy wins. Structural signals first — a demoted surface never wins,
- * then a fixed table order, then the record id — so a canonical does not flip
- * between builds when someone edits a description. "Has a review" is the one
- * content signal, kept as a coarse boolean for the same reason.
- */
-function betterCanonical(a: Entry, b: Entry): number {
-  const demoted = (e: Entry) => (DEMOTED_TABLES.has(e.tableKey) ? 1 : 0);
-  if (demoted(a) !== demoted(b)) return demoted(a) - demoted(b);
-  const unreviewed = (e: Entry) =>
-    cleanVerdict(e.verdict) || splitReviewItems(e.pros).length ? 0 : 1;
-  if (unreviewed(a) !== unreviewed(b)) return unreviewed(a) - unreviewed(b);
-  const rank = (e: Entry) => {
-    const i = CANONICAL_RANK.indexOf(e.tableKey);
-    return i === -1 ? CANONICAL_RANK.length : i;
-  };
-  if (rank(a) !== rank(b)) return rank(a) - rank(b);
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-
-/**
- * "<table>/<id>" -> the canonical path that copy must point at. Only the
- * losing copies appear; a listing with no duplicate is absent and keeps its
- * own path.
- */
-function canonicalMap(entries: Entry[]): Map<string, string> {
-  const groups = new Map<string, Entry[]>();
-  for (const e of entries) {
-    const key = identityKey(e);
-    if (!key) continue;
-    const g = groups.get(key);
-    if (g) g.push(e);
-    else groups.set(key, [e]);
-  }
-  const out = new Map<string, string>();
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const winner = [...group].sort(betterCanonical)[0];
-    for (const e of group) {
-      if (e !== winner) out.set(`${e.tableKey}/${e.id}`, toolPath(winner));
-    }
-  }
-  return out;
-}
+/* Canonical de-duplication lives in shared/canonicalListing.ts so the sitemap
+ * and its tests use one definition: same homepage AND same name. */
 
 /* ------------------------------- tool pages -------------------------------- */
 
@@ -598,6 +494,36 @@ function legalHtml(doc: LegalDoc, canonicalPath: string): string {
   });
 }
 
+function infoHtml(doc: InfoDoc, canonicalPath: string): string {
+  const body =
+    `<h1>${esc(doc.title)}</h1>` +
+    `<p>${linkifyEmail(esc(doc.intro))}</p>` +
+    doc.sections
+      .map(
+        s =>
+          `<h2>${esc(s.heading)}</h2>` +
+          s.paragraphs.map(p => `<p>${linkifyEmail(esc(p))}</p>`).join("")
+      )
+      .join("") +
+    (doc.links.length
+      ? `<p>${doc.links
+          .map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`)
+          .join(" · ")}</p>`
+      : "");
+  return staticShell({
+    title: `${doc.title} — aisumate`,
+    metaDesc: doc.intro,
+    canonicalPath,
+    body,
+  });
+}
+
+/** The contact address is public copy; make it a mailto in the static twin. */
+function linkifyEmail(escaped: string): string {
+  const email = "hello@aisumate.com";
+  return escaped.replaceAll(email, `<a href="mailto:${email}">${email}</a>`);
+}
+
 /* --------------------------------- catalog --------------------------------- */
 
 function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
@@ -689,6 +615,8 @@ function buildSitemap(
   const today = new Date().toISOString().slice(0, 10);
   const urls: string[] = [
     `${SITE_URL}/`,
+    `${SITE_URL}/about`,
+    `${SITE_URL}/contact`,
     `${SITE_URL}/privacy`,
     `${SITE_URL}/terms`,
     ...posts.map(p => `${SITE_URL}/blog/${p.slug}`),
@@ -741,6 +669,16 @@ async function main() {
     legalHtml(TERMS.en, "/terms"),
     "utf8"
   );
+  writeFileSync(
+    path.join(OUT, "about.html"),
+    infoHtml(ABOUT.en, "/about"),
+    "utf8"
+  );
+  writeFileSync(
+    path.join(OUT, "contact.html"),
+    infoHtml(CONTACT.en, "/contact"),
+    "utf8"
+  );
 
   // Best-effort catalogue: a failure here means no catalogue, never a broken build.
   let entries: Entry[] = [];
@@ -772,6 +710,11 @@ async function main() {
   // catalogue fetched — a Teable outage must not blank an existing sitemap).
   const posts = await collectBlog();
   const blogPages = writeBlogPages(posts);
+  writeFileSync(
+    path.join(OUT, "llms.txt"),
+    buildLlmsTxt(posts.map(p => ({ slug: p.slug, name: p.name }))),
+    "utf8"
+  );
   let toolPages = 0;
   const canonicals = canonicalMap(entries);
   if (entries.length) {
@@ -791,8 +734,8 @@ async function main() {
     `[prerender] app.html ${kb(humanHtml)} KB · seo.html ${kb(botHtml)} KB · ` +
       `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate) · ` +
       `${blogPages} blog pages · ` +
-      `sitemap ${entries.length ? entries.length - canonicals.size + posts.length + 3 : "(kept static)"} URLs · ` +
-      `privacy/terms static · removed index.html.`
+      `sitemap ${entries.length ? entries.length - canonicals.size + posts.length + 5 : "(kept static)"} URLs · ` +
+      `about/contact/privacy/terms static · llms.txt · removed index.html.`
   );
 }
 
