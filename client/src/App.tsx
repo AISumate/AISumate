@@ -9,7 +9,7 @@ import Home from "./pages/Home";
 import ToolPage from "./pages/ToolPage";
 import BlogPost from "./pages/BlogPost";
 import { LegalPage } from "./pages/LegalPage";
-import { PRIVACY, TERMS } from "@shared/legalContent";
+import { PRIVACY, TERMS, UNSUBSCRIBE } from "@shared/legalContent";
 import { Analytics } from "@vercel/analytics/react";
 
 function Router() {
@@ -22,6 +22,9 @@ function Router() {
       <Route path={"/blog/:slug"} component={BlogPost} />
       <Route path={"/privacy"}>{() => <LegalPage doc={PRIVACY} />}</Route>
       <Route path={"/terms"}>{() => <LegalPage doc={TERMS} />}</Route>
+      <Route path={"/unsubscribe"}>
+        {() => <LegalPage doc={UNSUBSCRIBE} />}
+      </Route>
       {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>

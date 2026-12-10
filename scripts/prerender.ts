@@ -11,9 +11,10 @@
  *   • tools-static/<table>/<id>.html — a static twin of every listing's page
  *                       (name, description, review, outbound link) served to
  *                       bots at /tool/<table>/<id>; humans get the SPA there.
- *   • privacy.html / terms.html — static twins of the legal pages, from the
- *                       same shared/legalContent.ts the React pages render.
- *   • sitemap.xml     — home + legal + every tool URL.
+ *   • privacy.html / terms.html / unsubscribe.html — static twins of those
+ *                       pages, from the same shared/legalContent.ts the React
+ *                       pages render.
+ *   • sitemap.xml     — home + legal + unsubscribe + every tool URL.
  *
  * Best-effort: if Teable is unreachable at build time it ships the shell and
  * legal pages without the catalogue, and never blocks a deploy.
@@ -37,7 +38,14 @@ import {
   fetchGithubRepos,
   fetchWeeklyViralGithubRepos,
 } from "../server/teable";
-import { PRIVACY, TERMS, type LegalDoc } from "../shared/legalContent";
+import {
+  PRIVACY,
+  TERMS,
+  UNSUBSCRIBE,
+  legalParts,
+  type LegalDoc,
+  type LegalPart,
+} from "../shared/legalContent";
 import { metaDescription } from "../shared/metaDescription";
 import { isLandingTable } from "../shared/simpleTables";
 import {
@@ -225,7 +233,7 @@ ${opts.head ?? ""}<style>${STATIC_CSS}</style>
 <div class="wrap">
 <header><a href="/"><b>ai</b>sumate</a></header>
 ${opts.body}
-<footer><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+<footer><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/unsubscribe">Unsubscribe</a></footer>
 </div>
 </body>
 </html>`;
@@ -578,16 +586,31 @@ function writeBlogPages(posts: BlogEntry[]): number {
 
 /* ------------------------------- legal pages ------------------------------- */
 
+function legalRunHtml(part: LegalPart): string {
+  switch (part.type) {
+    case "text":
+      return esc(part.text);
+    case "link":
+      return `<a href="${esc(part.href)}">${esc(part.text)}</a>`;
+    default: {
+      const _exhaustive: never = part;
+      return _exhaustive;
+    }
+  }
+}
+
 function legalHtml(doc: LegalDoc, canonicalPath: string): string {
   const body =
     `<h1>${esc(doc.title)}</h1>` +
     `<p class="meta">Last updated: ${esc(doc.updated)}</p>` +
-    `<p>${esc(doc.intro)}</p>` +
+    `<p>${legalParts(doc.intro).map(legalRunHtml).join("")}</p>` +
     doc.sections
       .map(
         s =>
           `<h2>${esc(s.heading)}</h2>` +
-          s.paragraphs.map(p => `<p>${esc(p)}</p>`).join("")
+          s.paragraphs
+            .map(p => `<p>${legalParts(p).map(legalRunHtml).join("")}</p>`)
+            .join("")
       )
       .join("");
   return staticShell({
@@ -691,6 +714,7 @@ function buildSitemap(
     `${SITE_URL}/`,
     `${SITE_URL}/privacy`,
     `${SITE_URL}/terms`,
+    `${SITE_URL}/unsubscribe`,
     ...posts.map(p => `${SITE_URL}/blog/${p.slug}`),
     // Only canonical URLs belong in a sitemap — listing a page that
     // canonicalises elsewhere asks the crawler to index a URL we have just
@@ -739,6 +763,11 @@ async function main() {
   writeFileSync(
     path.join(OUT, "terms.html"),
     legalHtml(TERMS.en, "/terms"),
+    "utf8"
+  );
+  writeFileSync(
+    path.join(OUT, "unsubscribe.html"),
+    legalHtml(UNSUBSCRIBE.en, "/unsubscribe"),
     "utf8"
   );
 
@@ -791,8 +820,8 @@ async function main() {
     `[prerender] app.html ${kb(humanHtml)} KB · seo.html ${kb(botHtml)} KB · ` +
       `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate) · ` +
       `${blogPages} blog pages · ` +
-      `sitemap ${entries.length ? entries.length - canonicals.size + posts.length + 3 : "(kept static)"} URLs · ` +
-      `privacy/terms static · removed index.html.`
+      `sitemap ${entries.length ? entries.length - canonicals.size + posts.length + 4 : "(kept static)"} URLs · ` +
+      `privacy/terms/unsubscribe static · removed index.html.`
   );
 }
 

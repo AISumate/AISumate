@@ -2,9 +2,11 @@
  * Privacy + Terms content, bilingual, as data.
  *
  * Single source of truth rendered in two places:
- *  - the React pages at /privacy and /terms (language follows the site toggle)
- *  - the static privacy.html / terms.html that scripts/prerender.ts bakes for
- *    crawlers (English, with the Spanish text available on the live page)
+ *  - the React pages at /privacy, /terms and /unsubscribe (language follows
+ *    the site toggle)
+ *  - the static privacy.html / terms.html / unsubscribe.html that
+ *    scripts/prerender.ts bakes for crawlers (English, with the Spanish text
+ *    available on the live page)
  *
  * Keep statements here factually in sync with what the site actually does.
  */
@@ -22,11 +24,13 @@ export interface LegalDoc {
 }
 
 const UPDATED = "2026-09-01";
+/** Date of the newsletter launch wording. Terms stay on UPDATED. */
+const NEWSLETTER_UPDATED = "2026-12-10";
 
 export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
   en: {
     title: "Privacy Policy",
-    updated: UPDATED,
+    updated: NEWSLETTER_UPDATED,
     intro:
       "aisumate is a human-curated directory of AI tools. We built it to be useful without watching you: no analytics, no advertising trackers, no cookies set by us, and no accounts.",
     sections: [
@@ -38,10 +42,11 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
         ],
       },
       {
-        heading: "Newsletter (when it launches)",
+        heading: "Newsletter",
         paragraphs: [
-          "We plan to offer an optional email newsletter with updates about new tools added to the directory. If you subscribe, we will collect your email address for that single purpose: sending you those updates.",
-          "Your email address will never be sold or shared with third parties for their own use. It will be stored in our database (hosted on Supabase) and newsletters will be delivered through DreamlitAI, which acts only as our sending service. You will be able to unsubscribe at any time via the link in every email, and unsubscribing deletes your address from our list.",
+          "You can choose to sign up for a weekly newsletter of new AI tools. If you do, we collect your name and email address for that purpose: sending you the newsletter. Signing up is your choice. Browsing the directory does not add you.",
+          "Your name and email address will not be sold or shared with third parties for their own use. The signup form is provided by Formaloo. Newsletters are sent through Dreamlit, which acts only as our sending service.",
+          'You can unsubscribe at any time. Every newsletter email has a one-click unsubscribe link. You can also email [hello@aisumate.com](mailto:hello@aisumate.com?subject=unsubscribe&body=unsubscribe) with the word "unsubscribe", or follow the steps on our [unsubscribe page](/unsubscribe).',
         ],
       },
       {
@@ -62,21 +67,21 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
       {
         heading: "Your rights & contact",
         paragraphs: [
-          "Since we hold no personal data about visitors today, there is usually nothing to access or delete. Once the newsletter exists, you can unsubscribe (which removes your email) or write to us for any privacy request.",
+          "Since we hold no personal data about visitors who only browse, there is usually nothing to access or delete for that visit. If you signed up for the newsletter, you can unsubscribe at any time as described above, or write to us about that signup.",
           "Contact: hello@aisumate.com",
         ],
       },
       {
         heading: "Changes",
         paragraphs: [
-          "If our practices change — for example when the newsletter launches — we will update this page and its date. We will never quietly add tracking.",
+          "If our practices change, we will update this page and its date. We will never quietly add tracking.",
         ],
       },
     ],
   },
   es: {
     title: "Política de Privacidad",
-    updated: UPDATED,
+    updated: NEWSLETTER_UPDATED,
     intro:
       "aisumate es un directorio de herramientas de IA curado por humanos. Lo construimos para ser útil sin vigilarte: sin analítica, sin rastreadores publicitarios, sin cookies propias y sin cuentas.",
     sections: [
@@ -88,10 +93,11 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
         ],
       },
       {
-        heading: "Newsletter (cuando se lance)",
+        heading: "Boletín",
         paragraphs: [
-          "Planeamos ofrecer un boletín opcional por correo con novedades sobre herramientas añadidas al directorio. Si te suscribes, recopilaremos tu correo con ese único propósito: enviarte esas novedades.",
-          "Tu correo nunca será vendido ni compartido con terceros para su propio uso. Se almacenará en nuestra base de datos (alojada en Supabase) y los envíos se realizarán mediante DreamlitAI, que actúa solo como nuestro servicio de envío. Podrás darte de baja en cualquier momento desde el enlace incluido en cada correo, y darte de baja elimina tu dirección de nuestra lista.",
+          "Puedes elegir suscribirte a un boletín semanal de nuevas herramientas de IA. Si lo haces, recopilamos tu nombre y tu correo con ese fin: enviarte el boletín. Suscribirte es tu decisión. Navegar el directorio no te añade.",
+          "Tu nombre y tu correo no se venden ni se comparten con terceros para su propio uso. El formulario de alta lo proporciona Formaloo. Los envíos se realizan mediante Dreamlit, que actúa solo como nuestro servicio de envío.",
+          'Puedes darte de baja en cualquier momento. Cada correo del boletín incluye un enlace para darse de baja con un clic. También puedes escribir a [hello@aisumate.com](mailto:hello@aisumate.com?subject=unsubscribe&body=unsubscribe) con la palabra "unsubscribe", o seguir los pasos en nuestra [página para darse de baja](/unsubscribe).',
         ],
       },
       {
@@ -112,14 +118,14 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
       {
         heading: "Tus derechos y contacto",
         paragraphs: [
-          "Como hoy no guardamos datos personales de visitantes, normalmente no hay nada que consultar o borrar. Cuando exista el boletín, podrás darte de baja (lo que elimina tu correo) o escribirnos para cualquier solicitud de privacidad.",
+          "Como no guardamos datos personales de quien solo navega, normalmente no hay nada de esa visita que consultar o borrar. Si te suscribiste al boletín, puedes darte de baja en cualquier momento como se describe arriba, o escribirnos sobre esa suscripción.",
           "Contacto: hello@aisumate.com",
         ],
       },
       {
         heading: "Cambios",
         paragraphs: [
-          "Si nuestras prácticas cambian — por ejemplo al lanzar el boletín — actualizaremos esta página y su fecha. Nunca añadiremos rastreo en silencio.",
+          "Si nuestras prácticas cambian, actualizaremos esta página y su fecha. Nunca añadiremos rastreo en silencio.",
         ],
       },
     ],
@@ -228,3 +234,82 @@ export const TERMS: { en: LegalDoc; es: LegalDoc } = {
     ],
   },
 };
+
+export const UNSUBSCRIBE: { en: LegalDoc; es: LegalDoc } = {
+  en: {
+    title: "Unsubscribe",
+    updated: NEWSLETTER_UPDATED,
+    intro:
+      "Every newsletter email includes a one-click unsubscribe link. Use that link to stop the weekly newsletter of new AI tools.",
+    sections: [
+      {
+        heading: "If the link does not work",
+        paragraphs: [
+          'Email [hello@aisumate.com](mailto:hello@aisumate.com?subject=unsubscribe&body=unsubscribe) and include the word "unsubscribe". That message is the fallback when you cannot use the link in the email.',
+        ],
+      },
+    ],
+  },
+  es: {
+    title: "Darse de baja",
+    updated: NEWSLETTER_UPDATED,
+    intro:
+      "Cada correo del boletín incluye un enlace para darse de baja con un clic. Usa ese enlace para dejar de recibir el boletín semanal de nuevas herramientas de IA.",
+    sections: [
+      {
+        heading: "Si el enlace no funciona",
+        paragraphs: [
+          'Escribe a [hello@aisumate.com](mailto:hello@aisumate.com?subject=unsubscribe&body=unsubscribe) e incluye la palabra "unsubscribe". Ese mensaje es la alternativa cuando no puedes usar el enlace del correo.',
+        ],
+      },
+    ],
+  },
+};
+
+/** A slice of a legal paragraph: plain text, or a link the renderer may emit. */
+export type LegalPart =
+  | { type: "text"; text: string }
+  | { type: "link"; text: string; href: string };
+
+const MAILTO = "mailto:hello@aisumate.com";
+
+/**
+ * Paragraphs stay plain strings. A `[label](href)` becomes a link only when
+ * the href is a same-site path or a mailto to the site contact address.
+ * Anything else is left as written.
+ */
+export function legalParts(paragraph: string): LegalPart[] {
+  const linkRe = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const parts: LegalPart[] = [];
+  let last = 0;
+  let match: RegExpExecArray | null = linkRe.exec(paragraph);
+  while (match) {
+    const index = match.index;
+    if (index > last) {
+      parts.push({ type: "text", text: paragraph.slice(last, index) });
+    }
+    const text = match[1] ?? "";
+    const href = match[2] ?? "";
+    if (isAllowedLegalHref(href)) {
+      parts.push({ type: "link", text, href });
+    } else {
+      parts.push({ type: "text", text: match[0] });
+    }
+    last = index + match[0].length;
+    match = linkRe.exec(paragraph);
+  }
+  if (last < paragraph.length) {
+    parts.push({ type: "text", text: paragraph.slice(last) });
+  }
+  return parts;
+}
+
+function isAllowedLegalHref(href: string): boolean {
+  if (href.startsWith("/") && !href.startsWith("//")) {
+    return /^\/[A-Za-z0-9/_-]*$/.test(href);
+  }
+  if (href === MAILTO) return true;
+  if (!href.startsWith(`${MAILTO}?`)) return false;
+  const query = href.slice(`${MAILTO}?`.length);
+  return /^[A-Za-z0-9=&%._+-]*$/.test(query);
+}
