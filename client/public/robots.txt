@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /tools-static/
+Disallow: /blog-static/
+Disallow: /seo.html
 
 Sitemap: https://www.aisumate.com/sitemap.xml

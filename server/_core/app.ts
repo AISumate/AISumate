@@ -5,6 +5,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { registerRateLimits } from "./rateLimit";
 import { imgProxyHandler } from "../imgProxy";
+import { registerSeoRoutes } from "../seoLive";
 
 /**
  * Build the Express app with all API routes. Shared by the standalone server
@@ -17,6 +18,8 @@ export function createApp() {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   registerRateLimits(app);
+  // Crawler sitemap and tool/blog HTML. Humans keep the SPA; see vercel.json.
+  registerSeoRoutes(app);
   // A bare GET /api/trpc/<something>.list has no input object. That used to
   // mean "the whole table". It now means the default page. Batch calls already
   // send an input map, and procedures that aren't lists are left alone
