@@ -4,7 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/contexts/LanguageContext";
-import type { LegalDoc } from "@shared/legalContent";
+import {
+  legalParts,
+  type LegalDoc,
+  type LegalPart,
+} from "@shared/legalContent";
 
 /**
  * Shared renderer for the Privacy and Terms pages. Content lives in
@@ -64,7 +68,7 @@ export function LegalPage({ doc }: { doc: { en: LegalDoc; es: LegalDoc } }) {
                 key={i}
                 className="mt-3 text-sm leading-relaxed text-muted-foreground"
               >
-                {p}
+                <LegalText text={p} />
               </p>
             ))}
           </section>
@@ -73,4 +77,39 @@ export function LegalPage({ doc }: { doc: { en: LegalDoc; es: LegalDoc } }) {
       <Footer />
     </div>
   );
+}
+
+const legalLinkClass =
+  "font-semibold text-primary underline-offset-4 hover:underline";
+
+function LegalText({ text }: { text: string }) {
+  const parts = legalParts(text);
+  return (
+    <>
+      {parts.map((part, i) => (
+        <LegalRun key={i} part={part} />
+      ))}
+    </>
+  );
+}
+
+function LegalRun({ part }: { part: LegalPart }) {
+  switch (part.type) {
+    case "text":
+      return <>{part.text}</>;
+    case "link":
+      return part.href.startsWith("/") ? (
+        <Link href={part.href} className={legalLinkClass}>
+          {part.text}
+        </Link>
+      ) : (
+        <a href={part.href} className={legalLinkClass}>
+          {part.text}
+        </a>
+      );
+    default: {
+      const _exhaustive: never = part;
+      return _exhaustive;
+    }
+  }
 }
