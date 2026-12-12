@@ -453,9 +453,11 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const costParts = splitReviewItems(e.cost);
 
   // Structured data: what the page is about, plus our review when there is one.
-  // The rating is deliberately NOT emitted as reviewRating. It is a market-
-  // position scale (1 = Indie, 5 = Market Leader), and search engines would
-  // show it as quality stars.
+  // The rating is emitted as reviewRating so search results can show stars
+  // (Duncan's call, 2026-12-12). Note it is a market-position scale
+  // (1 = Indie, 5 = Market Leader), which search engines display as plain
+  // stars. The same figure is printed on the page ("★ n/5"), as Google requires.
+  const hasRating = e.rating >= 1 && e.rating <= 5;
   const pros = splitReviewItems(e.pros);
   const cons = splitReviewItems(e.cons);
   const noteList = (items: string[]) =>
@@ -486,12 +488,20 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
     isPartOf: { "@type": "WebSite", name: "aisumate", url: `${SITE_URL}/` },
     about: subject,
     mainEntity:
-      cleanedVerdict || pros.length || cons.length
+      cleanedVerdict || pros.length || cons.length || hasRating
         ? {
             "@type": "Review",
             itemReviewed: subject,
             author: PUBLISHER,
             publisher: PUBLISHER,
+            reviewRating: hasRating
+              ? {
+                  "@type": "Rating",
+                  ratingValue: e.rating,
+                  bestRating: 5,
+                  worstRating: 1,
+                }
+              : undefined,
             reviewBody: cleanedVerdict || undefined,
             positiveNotes: noteList(pros),
             negativeNotes: noteList(cons),
