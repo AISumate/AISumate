@@ -428,7 +428,7 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const title = `${e.name} — aisumate`;
   const metaDesc =
     cleanReviewText(e.desc) ||
-    `${e.name} on aisumate, the human-curated AI tools directory.`;
+    `${e.name} on aisumate, the AI tools directory.`;
   // A duplicate listing points at the copy that owns the content; og:url
   // follows the canonical so shares consolidate on the same URL too.
   const canonicalPath = canonicalOverride ?? toolPath(e);
@@ -774,7 +774,7 @@ function buildCatalogHtml(
     // The name is spelled out in plain sentences on purpose: Google corrects
     // "aisumate" to an unrelated word, and text that uses the name as a name
     // is one of the signals that it is one. Keep these sentences true.
-    `<p>aisumate (aisumate.com, also written AI Sumate) is a human-curated directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
+    `<p>aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
     `<p>aisumate also publishes a weekly AI news roundup and a weekly newsletter of new tools added to the directory. Contact aisumate at hello@aisumate.com.</p>` +
     blogLinksHtml(posts) +
     `<h2>The aisumate directory, by category</h2>` +
@@ -802,7 +802,7 @@ function buildLlmsTxt(entries: Entry[], posts: BlogEntry[]): string {
   const out: string[] = [
     "# aisumate",
     "",
-    "> aisumate (aisumate.com, also written AI Sumate) is a human-curated directory of AI tools. Each listing is rated and reviewed by aisumate in English and Spanish, with pros, cons, cost notes and a verdict.",
+    "> aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. Each listing is rated and reviewed by aisumate in English and Spanish, with pros, cons, cost notes and a verdict.",
     "",
     "The site name is \"aisumate\". It is not related to similarly spelled products.",
     "",
@@ -866,8 +866,8 @@ function roundedCount(count: number): string {
 function buildJsonLd(count: number): string {
   const description =
     count > 0
-      ? `Discover ${roundedCount(count)} human-curated AI productivity tools, rated and reviewed in English and Spanish.`
-      : "Discover human-curated AI productivity tools, rated and reviewed in English and Spanish.";
+      ? `Discover ${roundedCount(count)} AI productivity tools, rated and reviewed in English and Spanish.`
+      : "Discover AI productivity tools, rated and reviewed in English and Spanish.";
   const data = [
     {
       "@context": "https://schema.org",
@@ -890,7 +890,7 @@ function buildJsonLd(count: number): string {
       logo: `${SITE_URL}/aisumate-logo-192.png`,
       email: "hello@aisumate.com",
       description:
-        "aisumate is a human-curated directory of AI tools, rated and reviewed in English and Spanish.",
+        "aisumate is a directory of AI tools, rated and reviewed in English and Spanish.",
     },
   ];
   return (

@@ -28,7 +28,7 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
     title: "Privacy Policy",
     updated: UPDATED,
     intro:
-      "aisumate is a human-curated directory of AI tools. We built it to be useful without watching you: no advertising trackers, no cookies set by us, and no accounts. The only personal details we hold are the name, email address and newsletter language you give us if you choose to subscribe to our newsletter.",
+      "aisumate is a directory of AI tools. We built it to be useful without watching you: no advertising trackers, no cookies set by us, and no accounts. The only personal details we hold are the name, email address and newsletter language you give us if you choose to subscribe to our newsletter.",
     sections: [
       {
         heading: "What we collect",
@@ -81,7 +81,7 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
     title: "Política de Privacidad",
     updated: UPDATED,
     intro:
-      "aisumate es un directorio de herramientas de IA curado por humanos. Lo construimos para ser útil sin vigilarte: sin rastreadores publicitarios, sin cookies propias y sin cuentas. Los únicos datos personales que guardamos son el nombre, el correo y el idioma del boletín que nos indicas si decides suscribirte.",
+      "aisumate es un directorio de herramientas de IA. Lo construimos para ser útil sin vigilarte: sin rastreadores publicitarios, sin cookies propias y sin cuentas. Los únicos datos personales que guardamos son el nombre, el correo y el idioma del boletín que nos indicas si decides suscribirte.",
     sections: [
       {
         heading: "Qué recopilamos",

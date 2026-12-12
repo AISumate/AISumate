@@ -245,7 +245,7 @@ export const translations = {
       "Our editors' picks — the creators and channels we rate highest",
     thisWeeksAiPicksTitle: "This Week's AI Picks",
     thisWeeksAiPicksSubtitle:
-      "Our top 5 tools this week — hand-picked, tested and reviewed",
+      "Our top 5 tools this week — selected, tested and reviewed",
 
     // AI Sites section
     aiSitesTitle: "AI Sites",

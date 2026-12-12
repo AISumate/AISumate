@@ -114,7 +114,7 @@ export function SectionTabs() {
           </TabsContent>
 
           <TabsContent value="github" className="mt-0 grid-pattern-bg">
-            <WeeklyViralGithubSection />
+            <WeeklyViralGithubSection limit={5} />
             <GithubReposSection />
           </TabsContent>
 
