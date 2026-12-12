@@ -8,11 +8,15 @@ interface RouteManifest {
 
 const manifests = new Map<string, RouteManifest>();
 
-async function loadManifest(origin: string): Promise<RouteManifest | null> {
+async function loadManifest(request: Request): Promise<RouteManifest | null> {
+  const origin = new URL(request.url).origin;
   const cached = manifests.get(origin);
   if (cached) return cached;
   try {
-    const response = await fetch(new URL("/route-manifest.json", origin));
+    const headers = new Headers();
+    const cookie = request.headers.get("cookie");
+    if (cookie) headers.set("cookie", cookie);
+    const response = await fetch(new URL("/route-manifest.json", origin), { headers });
     if (!response.ok) return null;
     const data = (await response.json()) as RouteManifest;
     if (data.complete) manifests.set(origin, data);
@@ -54,7 +58,7 @@ export default async function middleware(request: Request): Promise<Response | u
   const best = /^\/best\/([a-z0-9-]+)$/.exec(path);
   if (!category && !best) return;
 
-  const manifest = await loadManifest(url.origin);
+  const manifest = await loadManifest(request);
   if (!manifest?.complete) return;
   const allowed = new Set(category ? manifest.categories ?? [] : manifest.best ?? []);
   const slug = (category ?? best)?.[1] ?? "";
