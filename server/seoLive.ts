@@ -435,11 +435,34 @@ let singleton: SeoRuntime | null = null;
  * Public paths and /api/seo/* both, because a Vercel rewrite selects this
  * function while Express may see either the browser path or the destination.
  */
+function seoDispatchPath(query: Request["query"]): string | null {
+  if (query.__seo === "sitemap") return "/sitemap.xml";
+  if (query.__seo === "home") return "/";
+  if (
+    query.__seo === "tool" &&
+    typeof query.table === "string" &&
+    typeof query.id === "string"
+  ) {
+    return `/tool/${encodeURIComponent(query.table)}/${encodeURIComponent(query.id)}`;
+  }
+  if (query.__seo === "blog" && typeof query.slug === "string") {
+    return `/blog/${encodeURIComponent(query.slug)}`;
+  }
+  return null;
+}
+
 export function registerSeoRoutes(app: Express, runtime?: SeoRuntime): void {
   const seo = runtime ?? (singleton ??= createSeoRuntime());
-  // On Vercel a rewrite may present either the public path or the /api/seo
-  // destination. The dev server uses this same app for the SPA, so public
-  // paths stay off unless we are actually inside a Vercel function.
+  // The only serverless file is api/index.js, which Vercel invokes for /api.
+  // A rewrite to /api/seo/... never reaches it (platform 404, rewrites do not
+  // chain). Destinations are /api?__seo=... and this restores the public path
+  // before routing. The dev server uses the same app for the SPA, so those
+  // public paths stay off unless this process is a Vercel function.
+  app.use((req, _res, next) => {
+    const dispatched = seoDispatchPath(req.query);
+    if (dispatched) req.url = dispatched;
+    next();
+  });
   const onVercel = process.env.VERCEL === "1";
   const sitemapPaths = onVercel
     ? ["/sitemap.xml", "/api/seo/sitemap"]

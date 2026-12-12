@@ -348,6 +348,36 @@ describe("seo routes", () => {
     });
   });
 
+  it("follows the Vercel rewrite query onto the public sitemap path", async () => {
+    const prev = process.env.VERCEL;
+    process.env.VERCEL = "1";
+    try {
+      const { runtime } = harness();
+      const app = express();
+      registerSeoRoutes(app, runtime);
+      await withServer(app, async base => {
+        const sitemap = await fetch(`${base}/api?__seo=sitemap`);
+        const xml = await sitemap.text();
+        expect(sitemap.status).toBe(200);
+        expect(xml).toContain("https://www.aisumate.com/tool/tools/recWinner");
+        const home = await fetch(`${base}/api?__seo=home`);
+        expect(home.status).toBe(200);
+        expect(await home.text()).toContain('href="/tool/tools/recWinner"');
+        const tool = await fetch(
+          `${base}/api?__seo=tool&table=tools&id=recWinner`
+        );
+        expect(tool.status).toBe(200);
+        expect(await tool.text()).toContain('href="https://alpha.example/app"');
+        const blog = await fetch(`${base}/api?__seo=blog&slug=weekly-notes`);
+        expect(blog.status).toBe(200);
+        expect(await blog.text()).toContain("The long form body.");
+      });
+    } finally {
+      if (prev === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prev;
+    }
+  });
+
   it("puts the catalogue links on the bot homepage", async () => {
     const { app } = harness();
     await withServer(app, async base => {
