@@ -54,16 +54,6 @@ export function Hero({
             ? t("heroBrowseAll")
             : `${t("heroBrowsePrefix")} ${toolCount.toLocaleString()} ${t("heroBrowseSuffix")}`}
         </Button>
-
-        <ul className="mt-6 flex items-center whitespace-nowrap text-xs text-white/60 sm:text-sm">
-          <li className="pr-3 sm:pr-4">{t("trustCurated")}</li>
-          <li className="border-l border-white/20 px-3 sm:px-4">
-            {t("trustBilingual")}
-          </li>
-          <li className="border-l border-white/20 pl-3 sm:pl-4">
-            {t("heroUpdatedDaily")}
-          </li>
-        </ul>
       </div>
     </section>
   );
