@@ -262,7 +262,7 @@ export function HomeSection() {
         <>
           <ThisWeeksAiPicksSection divider={false} />
           <SumateTopRecommendationsSection limit={6} />
-          <WeeklyViralGithubSection />
+          <WeeklyViralGithubSection limit={5} />
           <BlogRowSection />
         </>
       )}
