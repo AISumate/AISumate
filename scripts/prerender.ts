@@ -476,10 +476,10 @@ function toolPageHtml(
   const cleanedVerdict = cleanVerdict(e.verdict);
   const costParts = splitReviewItems(e.cost);
 
-  // Structured data: SoftwareApplication (or the table's type) plus a Review
-  // only when this page has written review content. The editorial rating is a
-  // single Review rating — never aggregateRating, which would claim a count
-  // of user reviews we do not have.
+  // Structured data: SoftwareApplication (or the table's type), plus a Review
+  // when the page has written review content or an editorial rating. The
+  // rating is reviewRating — the same "★ n/5" printed above — and never
+  // aggregateRating. It is a market-position scale (1 = Indie, 5 = Market Leader).
   const pros = splitReviewItems(e.pros);
   const cons = splitReviewItems(e.cons);
   const categoryPath = e.category ? categoryPaths?.get(e.category) : undefined;

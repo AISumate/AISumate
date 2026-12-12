@@ -74,7 +74,13 @@ export function toolJsonLd(input: ToolJsonLdInput): unknown[] {
     .map(part => part?.trim() ?? "")
     .filter(Boolean)
     .join("\n\n");
-  const hasReview = Boolean(reviewText || input.pros.length || input.cons.length);
+  const hasWrittenReview = Boolean(
+    reviewText || input.pros.length || input.cons.length
+  );
+  // A rating on its own is enough for a Review. The same number is printed
+  // on the page ("★ n/5"). It is an editorial market-position score, and it
+  // is never an aggregateRating.
+  const hasRating = input.rating >= 1 && input.rating <= 5;
   const pageUrl = `${SITE_ORIGIN}${input.pagePath}`;
   const page: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -85,17 +91,17 @@ export function toolJsonLd(input: ToolJsonLdInput): unknown[] {
     inLanguage: "en",
     isPartOf: { "@type": "WebSite", name: "aisumate", url: `${SITE_ORIGIN}/` },
     about: subject,
-    mainEntity: hasReview
-      ? {
-          "@type": "Review",
-          itemReviewed: subject,
-          author: PUBLISHER,
-          publisher: PUBLISHER,
-          reviewBody: reviewText || undefined,
-          positiveNotes: noteList(input.pros),
-          negativeNotes: noteList(input.cons),
-          reviewRating:
-            input.rating > 0
+    mainEntity:
+      hasWrittenReview || hasRating
+        ? {
+            "@type": "Review",
+            itemReviewed: subject,
+            author: PUBLISHER,
+            publisher: PUBLISHER,
+            reviewBody: reviewText || undefined,
+            positiveNotes: noteList(input.pros),
+            negativeNotes: noteList(input.cons),
+            reviewRating: hasRating
               ? {
                   "@type": "Rating",
                   ratingValue: input.rating,
@@ -103,8 +109,8 @@ export function toolJsonLd(input: ToolJsonLdInput): unknown[] {
                   worstRating: 1,
                 }
               : undefined,
-        }
-      : subject,
+          }
+        : subject,
   };
   return [page, breadcrumbList(input.breadcrumbs)];
 }

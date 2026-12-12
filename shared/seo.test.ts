@@ -179,7 +179,7 @@ describe("structured data", () => {
     expect(() => JSON.parse(JSON.stringify(blocks))).not.toThrow();
   });
 
-  it("omits Review when the page has no written review", () => {
+  it("emits an editor reviewRating when the page shows a rating and nothing else", () => {
     const blocks = toolJsonLd({
       title: "Plain — aisumate",
       description: "A listing.",
@@ -194,9 +194,32 @@ describe("structured data", () => {
         { name: "Plain", path: "/tool/tools/rec1" },
       ],
     });
-    const page = blocks[0] as { mainEntity: { "@type": string; reviewRating?: unknown } };
+    const page = blocks[0] as {
+      mainEntity: { "@type": string; reviewRating?: { ratingValue: number }; reviewBody?: string };
+    };
+    expect(page.mainEntity["@type"]).toBe("Review");
+    expect(page.mainEntity.reviewRating?.ratingValue).toBe(4);
+    expect(page.mainEntity.reviewBody).toBeUndefined();
+    expect(containsAggregateRating(blocks)).toBe(false);
+  });
+
+  it("omits Review when there is no rating and no written review", () => {
+    const blocks = toolJsonLd({
+      title: "Plain — aisumate",
+      description: "A listing.",
+      pagePath: "/tool/tools/rec1",
+      name: "Plain",
+      itemType: "SoftwareApplication",
+      rating: 0,
+      pros: [],
+      cons: [],
+      breadcrumbs: [
+        { name: "aisumate", path: "/" },
+        { name: "Plain", path: "/tool/tools/rec1" },
+      ],
+    });
+    const page = blocks[0] as { mainEntity: { "@type": string } };
     expect(page.mainEntity["@type"]).toBe("SoftwareApplication");
-    expect(page.mainEntity.reviewRating).toBeUndefined();
     expect(containsAggregateRating(blocks)).toBe(false);
   });
 
