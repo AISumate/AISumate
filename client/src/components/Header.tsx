@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { NewsletterDialog } from "@/components/NewsletterDialog";
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -39,6 +40,8 @@ export function Header() {
 
         {/* Controls */}
         <div className="flex items-center gap-2">
+          <NewsletterDialog variant="header" />
+
           {/* Language pill toggle */}
           <div className="flex items-center gap-0.5 rounded-full border border-border bg-secondary p-0.5">
             <button

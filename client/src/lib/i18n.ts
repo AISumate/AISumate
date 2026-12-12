@@ -65,6 +65,10 @@ export const translations = {
     footerContactLabel: "Contact us:",
     privacyLink: "Privacy",
     termsLink: "Terms",
+    newsletterButton: "Newsletter",
+    newsletterTitle: "The aisumate weekly newsletter",
+    newsletterNote:
+      "New AI tools from the directory, once a week. The form below is provided by Formaloo and loads only when you open this window. We use your name, email and language choice only to send the newsletter, and you can unsubscribe from any email.",
     legalUpdated: "Last updated",
     backHome: "Back to the directory",
     notFoundTitle: "Page not found",
@@ -85,11 +89,11 @@ export const translations = {
     verdictSignature: "— aisumate editors",
     viewTool: "View tool",
     costVerifyNote: "Verify current pricing on the tool's site.",
-    // Deliberately precise: the site loads Google Fonts and falls back to Google's
-    // favicon service for tool logos, so a blanket "we collect nothing" would be
-    // untrue. Revisit this wording if those third-party calls are ever removed.
+    // Deliberately precise: the site runs Vercel Web Analytics (cookieless) and
+    // has a newsletter signup, so a blanket "we collect nothing" would be untrue.
+    // Keep this in step with shared/legalContent.ts.
     footerPrivacy:
-      "We run no analytics and set no tracking or advertising cookies — we don't collect, store or sell your personal data. Your language and theme choices are saved only in your own browser. Fonts and some tool logos load from Google, so your IP address is visible to them.",
+      "We set no tracking or advertising cookies and never sell personal data. We count page views in aggregate with cookieless analytics, and we hold your name and email only if you subscribe to the newsletter. Your language and theme choices are saved only in your own browser.",
     footerRatingsDisclaimer:
       "Ratings are opinions only and may be changed after further review.",
     footerAffiliateDisclaimer:
@@ -414,6 +418,10 @@ export const translations = {
     footerContactLabel: "Contáctanos:",
     privacyLink: "Privacidad",
     termsLink: "Términos",
+    newsletterButton: "Boletín",
+    newsletterTitle: "El boletín semanal de aisumate",
+    newsletterNote:
+      "Nuevas herramientas de IA del directorio, una vez por semana. El formulario lo proporciona Formaloo y solo se carga al abrir esta ventana. Usamos tu nombre, tu correo y tu idioma únicamente para enviarte el boletín, y puedes darte de baja desde cualquier correo.",
     legalUpdated: "Última actualización",
     backHome: "Volver al directorio",
     notFoundTitle: "Página no encontrada",
@@ -435,7 +443,7 @@ export const translations = {
     viewTool: "Ver herramienta",
     costVerifyNote: "Verifica el precio actual en el sitio de la herramienta.",
     footerPrivacy:
-      "No usamos analíticas ni cookies de rastreo o publicidad, y no recopilamos, almacenamos ni vendemos tus datos personales. Tus preferencias de idioma y tema se guardan solo en tu propio navegador. Las fuentes y algunos logos de herramientas se cargan desde Google, por lo que tu dirección IP es visible para ellos.",
+      "No usamos cookies de rastreo ni de publicidad y nunca vendemos datos personales. Contamos las visitas de forma agregada con analítica sin cookies, y solo guardamos tu nombre y tu correo si te suscribes al boletín. Tus preferencias de idioma y tema se guardan solo en tu propio navegador.",
     footerRatingsDisclaimer:
       "Las calificaciones son solo opiniones y pueden cambiar tras una revisión posterior.",
     footerAffiliateDisclaimer:

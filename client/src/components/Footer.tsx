@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { NewsletterDialog } from "@/components/NewsletterDialog";
 
 export function Footer() {
   const { t } = useLanguage();
@@ -44,6 +45,7 @@ export function Footer() {
           >
             {t("termsLink")}
           </Link>
+          <NewsletterDialog variant="footer" />
         </p>
 
         <p className="text-xs text-muted-foreground/70 mt-4">

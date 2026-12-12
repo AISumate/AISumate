@@ -21,27 +21,30 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-const UPDATED = "2026-09-01";
+const UPDATED = "2026-12-12";
 
 export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
   en: {
     title: "Privacy Policy",
     updated: UPDATED,
     intro:
-      "aisumate is a human-curated directory of AI tools. We built it to be useful without watching you: no analytics, no advertising trackers, no cookies set by us, and no accounts.",
+      "aisumate is a human-curated directory of AI tools. We built it to be useful without watching you: no advertising trackers, no cookies set by us, and no accounts. The only personal details we hold are the name, email address and newsletter language you give us if you choose to subscribe to our newsletter.",
     sections: [
       {
         heading: "What we collect",
         paragraphs: [
-          "Nothing, by default. Browsing aisumate does not require an account and we do not run analytics or tracking scripts. We do not set cookies. Your searches and clicks on this site are not recorded by us.",
-          "Our hosting provider (Vercel) processes standard technical request data — such as your IP address — to serve the site and protect it from abuse, as any web host does. We do not use that data to identify or profile you.",
+          "Browsing aisumate does not require an account, and we do not set cookies or run advertising or cross-site tracking scripts. Your searches on this site are not recorded by us.",
+          "We count visits with Vercel Web Analytics, a privacy-focused service from our hosting provider. It tells us in aggregate which pages are viewed, from which country and on what kind of device. According to Vercel it uses no cookies and does not identify individual visitors or follow them across other sites.",
+          "Our hosting provider (Vercel) also processes standard technical request data — such as your IP address — to serve the site and protect it from abuse, as any web host does. We do not use that data to identify or profile you.",
         ],
       },
       {
-        heading: "Newsletter (when it launches)",
+        heading: "Newsletter",
         paragraphs: [
-          "We plan to offer an optional email newsletter with updates about new tools added to the directory. If you subscribe, we will collect your email address for that single purpose: sending you those updates.",
-          "Your email address will never be sold or shared with third parties for their own use. It will be stored in our database (hosted on Supabase) and newsletters will be delivered through DreamlitAI, which acts only as our sending service. You will be able to unsubscribe at any time via the link in every email, and unsubscribing deletes your address from our list.",
+          "We offer an optional weekly email newsletter about new tools added to the directory. To subscribe you give us your name and email address, choose English or Spanish, and tick a consent box. We use those details for one purpose only: sending you the newsletter. We never sell them or share them with third parties for their own use.",
+          "Three services handle these details on our behalf, and only for the newsletter. The sign-up form is provided by Formaloo, a form service, which receives your submission. Our subscriber list is stored in our database, hosted on Supabase. The emails are sent through DreamlitAI, which acts only as our sending service.",
+          "The form loads only when you open the newsletter window, so your browser does not contact Formaloo unless you ask for the form. When it does load, Formaloo receives the request (including your IP address) and may set cookies of its own that the form needs to work.",
+          "You can unsubscribe at any time with the link in every email, or by writing to hello@aisumate.com. When you unsubscribe we stop emailing you, and we delete your details on request.",
         ],
       },
       {
@@ -62,14 +65,14 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
       {
         heading: "Your rights & contact",
         paragraphs: [
-          "Since we hold no personal data about visitors today, there is usually nothing to access or delete. Once the newsletter exists, you can unsubscribe (which removes your email) or write to us for any privacy request.",
+          "If you have not subscribed to the newsletter, we hold no personal data about you and there is usually nothing to access or delete. If you have subscribed, you can ask us at any time for a copy of the details we hold, to correct them, or to delete them, and you can withdraw your consent by unsubscribing.",
           "Contact: hello@aisumate.com",
         ],
       },
       {
         heading: "Changes",
         paragraphs: [
-          "If our practices change — for example when the newsletter launches — we will update this page and its date. We will never quietly add tracking.",
+          "If our practices change, we will update this page and its date. This version reflects the launch of the newsletter in December 2026. We will never quietly add tracking.",
         ],
       },
     ],
@@ -78,20 +81,23 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
     title: "Política de Privacidad",
     updated: UPDATED,
     intro:
-      "aisumate es un directorio de herramientas de IA curado por humanos. Lo construimos para ser útil sin vigilarte: sin analítica, sin rastreadores publicitarios, sin cookies propias y sin cuentas.",
+      "aisumate es un directorio de herramientas de IA curado por humanos. Lo construimos para ser útil sin vigilarte: sin rastreadores publicitarios, sin cookies propias y sin cuentas. Los únicos datos personales que guardamos son el nombre, el correo y el idioma del boletín que nos indicas si decides suscribirte.",
     sections: [
       {
         heading: "Qué recopilamos",
         paragraphs: [
-          "Nada, por defecto. Navegar aisumate no requiere cuenta y no ejecutamos scripts de analítica ni de rastreo. No usamos cookies. Tus búsquedas y clics en este sitio no quedan registrados por nosotros.",
-          "Nuestro proveedor de hosting (Vercel) procesa datos técnicos estándar de cada petición — como tu dirección IP — para servir el sitio y protegerlo de abusos, como cualquier host web. No usamos esos datos para identificarte ni perfilarte.",
+          "Navegar aisumate no requiere cuenta, y no usamos cookies ni ejecutamos scripts de publicidad o de rastreo entre sitios. Tus búsquedas en este sitio no quedan registradas por nosotros.",
+          "Contamos las visitas con Vercel Web Analytics, un servicio de nuestro proveedor de hosting centrado en la privacidad. Nos indica de forma agregada qué páginas se ven, desde qué país y en qué tipo de dispositivo. Según Vercel, no usa cookies y no identifica a visitantes individuales ni los sigue por otros sitios.",
+          "Nuestro proveedor de hosting (Vercel) también procesa datos técnicos estándar de cada petición — como tu dirección IP — para servir el sitio y protegerlo de abusos, como cualquier host web. No usamos esos datos para identificarte ni perfilarte.",
         ],
       },
       {
-        heading: "Newsletter (cuando se lance)",
+        heading: "Boletín",
         paragraphs: [
-          "Planeamos ofrecer un boletín opcional por correo con novedades sobre herramientas añadidas al directorio. Si te suscribes, recopilaremos tu correo con ese único propósito: enviarte esas novedades.",
-          "Tu correo nunca será vendido ni compartido con terceros para su propio uso. Se almacenará en nuestra base de datos (alojada en Supabase) y los envíos se realizarán mediante DreamlitAI, que actúa solo como nuestro servicio de envío. Podrás darte de baja en cualquier momento desde el enlace incluido en cada correo, y darte de baja elimina tu dirección de nuestra lista.",
+          "Ofrecemos un boletín semanal opcional por correo sobre las herramientas nuevas del directorio. Para suscribirte nos das tu nombre y tu correo, eliges inglés o español y marcas una casilla de consentimiento. Usamos esos datos con un único propósito: enviarte el boletín. Nunca los vendemos ni los compartimos con terceros para su propio uso.",
+          "Tres servicios tratan estos datos en nuestro nombre, y solo para el boletín. El formulario de suscripción lo proporciona Formaloo, un servicio de formularios, que recibe tu envío. Nuestra lista de suscriptores se almacena en nuestra base de datos, alojada en Supabase. Los correos se envían mediante DreamlitAI, que actúa solo como nuestro servicio de envío.",
+          "El formulario solo se carga cuando abres la ventana del boletín, así que tu navegador no contacta con Formaloo a menos que pidas el formulario. Cuando se carga, Formaloo recibe la petición (incluida tu dirección IP) y puede usar cookies propias que el formulario necesita para funcionar.",
+          "Puedes darte de baja en cualquier momento con el enlace incluido en cada correo, o escribiendo a hello@aisumate.com. Al darte de baja dejamos de escribirte, y eliminamos tus datos si nos lo pides.",
         ],
       },
       {
@@ -112,14 +118,14 @@ export const PRIVACY: { en: LegalDoc; es: LegalDoc } = {
       {
         heading: "Tus derechos y contacto",
         paragraphs: [
-          "Como hoy no guardamos datos personales de visitantes, normalmente no hay nada que consultar o borrar. Cuando exista el boletín, podrás darte de baja (lo que elimina tu correo) o escribirnos para cualquier solicitud de privacidad.",
+          "Si no te has suscrito al boletín, no guardamos datos personales tuyos y normalmente no hay nada que consultar o borrar. Si te has suscrito, puedes pedirnos en cualquier momento una copia de los datos que guardamos, que los corrijamos o que los eliminemos, y puedes retirar tu consentimiento dándote de baja.",
           "Contacto: hello@aisumate.com",
         ],
       },
       {
         heading: "Cambios",
         paragraphs: [
-          "Si nuestras prácticas cambian — por ejemplo al lanzar el boletín — actualizaremos esta página y su fecha. Nunca añadiremos rastreo en silencio.",
+          "Si nuestras prácticas cambian, actualizaremos esta página y su fecha. Esta versión refleja el lanzamiento del boletín en diciembre de 2026. Nunca añadiremos rastreo en silencio.",
         ],
       },
     ],
@@ -157,6 +163,13 @@ export const TERMS: { en: LegalDoc; es: LegalDoc } = {
         heading: "External links",
         paragraphs: [
           "Outbound links take you to sites we do not control. We are not responsible for their content, pricing, security or privacy practices. Some links may be affiliate links, as disclosed in our Privacy Policy — commissions never influence ratings.",
+        ],
+      },
+      {
+        heading: "Newsletter",
+        paragraphs: [
+          "The weekly newsletter is free and optional. We send it only to people who have subscribed and given their consent, and every email includes an unsubscribe link. How we handle subscriber details is described in our Privacy Policy.",
+          "The newsletter is informational, like the rest of the site: the same terms on opinions, sponsored placements and affiliate links apply to it. We may change how often it is sent, or stop sending it, at any time.",
         ],
       },
       {
@@ -207,6 +220,13 @@ export const TERMS: { en: LegalDoc; es: LegalDoc } = {
         heading: "Enlaces externos",
         paragraphs: [
           "Los enlaces salientes llevan a sitios que no controlamos. No somos responsables de su contenido, precios, seguridad ni prácticas de privacidad. Algunos enlaces pueden ser de afiliado, como se divulga en nuestra Política de Privacidad — las comisiones nunca influyen en las calificaciones.",
+        ],
+      },
+      {
+        heading: "Boletín",
+        paragraphs: [
+          "El boletín semanal es gratuito y opcional. Solo lo enviamos a quienes se han suscrito y han dado su consentimiento, y cada correo incluye un enlace para darse de baja. Cómo tratamos los datos de los suscriptores se describe en nuestra Política de Privacidad.",
+          "El boletín es informativo, como el resto del sitio: se le aplican los mismos términos sobre opiniones, posiciones patrocinadas y enlaces de afiliado. Podemos cambiar su frecuencia, o dejar de enviarlo, en cualquier momento.",
         ],
       },
       {
