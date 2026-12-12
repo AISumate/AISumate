@@ -27,7 +27,9 @@ export function Header() {
             aria-hidden="true"
             width={48}
             height={48}
-            className="h-10 w-10 shrink-0 rounded-full sm:h-12 sm:w-12"
+            // The mark is a black disc: on the black page it needs a hairline
+            // ring to keep its shape.
+            className="h-10 w-10 shrink-0 rounded-full sm:h-12 sm:w-12 dark:ring-1 dark:ring-white/35"
           />
           <span
             className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl"
