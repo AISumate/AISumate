@@ -46,7 +46,7 @@ export function NewsletterDialog({ variant }: { variant: "header" | "footer" }) 
         )}
       </DialogTrigger>
 
-      <DialogContent className="max-h-[90vh] gap-3 overflow-y-auto rounded-2xl sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] gap-3 overflow-y-auto rounded-2xl max-sm:p-3 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle style={{ fontFamily: "var(--font-heading)" }}>
             {t("newsletterTitle")}
@@ -65,7 +65,9 @@ export function NewsletterDialog({ variant }: { variant: "header" | "footer" }) 
         <iframe
           src={NEWSLETTER_FORM_URL}
           title={t("newsletterTitle")}
-          className="h-[560px] w-full rounded-xl border-0 bg-white"
+          // Heights from Formaloo's embed code for the bilingual form: tall enough
+          // that the form never scrolls inside itself; the dialog scrolls instead.
+          className="h-[1100px] w-full rounded-xl border-0 bg-white max-[480px]:h-[1450px]"
           referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         />
