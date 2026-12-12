@@ -86,7 +86,7 @@ export const translations = {
       "This space is reserved for {name} — makers can add their own note, screenshots and a video here.",
     claimPage: "Claim this page",
     ourVerdict: "Our verdict",
-    verdictSignature: "— aisumate editors",
+    verdictSignature: "— aisumate",
     viewTool: "View tool",
     costVerifyNote: "Verify current pricing on the tool's site.",
     // Deliberately precise: the site runs Vercel Web Analytics (cookieless) and
@@ -232,7 +232,7 @@ export const translations = {
     // AI Media section
     aiMediaTitle: "Blog",
     aiMediaSubtitle:
-      "Long-form comparisons and reports on the AI models and tools we test",
+      "Long-form comparisons and reports on AI models and tools",
 
     // AI Influencers section
     aiInfluencersTitle: "AI Influencers",
@@ -242,10 +242,10 @@ export const translations = {
     // Sumate Top Recommendations — English-only, hidden entirely in Spanish
     sumateTopRecommendationsTitle: "Sumate Top Recommendations",
     sumateTopRecommendationsSubtitle:
-      "Our editors' picks — the creators and channels we rate highest",
+      "The creators and channels we rate highest",
     thisWeeksAiPicksTitle: "This Week's AI Picks",
     thisWeeksAiPicksSubtitle:
-      "Our top 5 tools this week — selected, tested and reviewed",
+      "Our top 5 tools this week — selected and reviewed",
 
     // AI Sites section
     aiSitesTitle: "AI Sites",
@@ -308,7 +308,7 @@ export const translations = {
     // Hand-written personal review on a tool ("Blog Post" columns in Teable)
     reviewButton: "Read our review",
     reviewSectionTitle: "Our review",
-    hasReviewTooltip: "We've written a hands-on review of this tool",
+    hasReviewTooltip: "We've written a review of this tool",
 
     // Global search
     globalSearchPlaceholder: "Search across all tools...",
@@ -440,7 +440,7 @@ export const translations = {
       "Este espacio está reservado para {name} — los creadores pueden añadir aquí su propia nota, capturas y un vídeo.",
     claimPage: "Reclamar esta página",
     ourVerdict: "Nuestro veredicto",
-    verdictSignature: "— editores de aisumate",
+    verdictSignature: "— aisumate",
     viewTool: "Ver herramienta",
     costVerifyNote: "Verifica el precio actual en el sitio de la herramienta.",
     footerPrivacy:
@@ -590,7 +590,7 @@ export const translations = {
     // AI Media section
     aiMediaTitle: "Blog",
     aiMediaSubtitle:
-      "Comparativas e informes a fondo sobre los modelos y herramientas de IA que probamos",
+      "Comparativas e informes a fondo sobre modelos y herramientas de IA",
 
     // AI Influencers section
     aiInfluencersTitle: "IA Influencers",
@@ -600,10 +600,10 @@ export const translations = {
     // Sumate Top Recommendations — solo en inglés, se oculta por completo en español
     sumateTopRecommendationsTitle: "Sumate Top Recommendations",
     sumateTopRecommendationsSubtitle:
-      "Las selecciones de nuestros editores — los creadores y canales mejor valorados",
+      "Los creadores y canales mejor valorados",
     thisWeeksAiPicksTitle: "Selecciones IA de la Semana",
     thisWeeksAiPicksSubtitle:
-      "Nuestras 5 mejores herramientas de la semana — elegidas, probadas y reseñadas",
+      "Nuestras 5 mejores herramientas de la semana — elegidas y reseñadas",
 
     // AI Sites section
     aiSitesTitle: "Sitios IA",
@@ -667,7 +667,7 @@ export const translations = {
     // Reseña personal escrita a mano sobre una herramienta
     reviewButton: "Leer nuestra reseña",
     reviewSectionTitle: "Nuestra reseña",
-    hasReviewTooltip: "Hemos escrito una reseña práctica de esta herramienta",
+    hasReviewTooltip: "Hemos escrito una reseña de esta herramienta",
 
     // Global search
     globalSearchPlaceholder: "Buscar en todas las herramientas...",
