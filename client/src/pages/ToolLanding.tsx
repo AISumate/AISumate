@@ -335,8 +335,7 @@ export function ToolLanding({
           {pros.length > 0 && (
             <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-7">
               <div
-                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]"
-                style={{ color: "#4E7A4E" }}
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-foreground"
               >
                 <ThumbsUp className="h-4 w-4" />
                 {t("reviewPros")}
@@ -347,7 +346,7 @@ export function ToolLanding({
                     key={i}
                     className="flex gap-2.5 text-sm leading-relaxed text-foreground"
                   >
-                    <span className="font-bold" style={{ color: "#4E7A4E" }}>
+                    <span className="font-bold text-foreground">
                       +
                     </span>
                     {p}
@@ -359,8 +358,7 @@ export function ToolLanding({
           {cons.length > 0 && (
             <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-7">
               <div
-                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]"
-                style={{ color: "#A03D12" }}
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-foreground"
               >
                 <ThumbsDown className="h-4 w-4" />
                 {t("reviewCons")}
@@ -371,7 +369,7 @@ export function ToolLanding({
                     key={i}
                     className="flex gap-2.5 text-sm leading-relaxed text-foreground"
                   >
-                    <span className="font-bold" style={{ color: "#A03D12" }}>
+                    <span className="font-bold text-foreground">
                       −
                     </span>
                     {c}
@@ -410,8 +408,7 @@ export function ToolLanding({
           {verdict && (
             <div className="flex flex-col gap-3 rounded-xl bg-foreground p-7">
               <div
-                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]"
-                style={{ color: "#CFA45E" }}
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-background/70"
               >
                 <Quote className="h-4 w-4" />
                 {t("ourVerdict")}
@@ -420,8 +417,8 @@ export function ToolLanding({
                 "{verdict}"
               </p>
               <div
-                className="text-[11px]"
-                style={{ fontFamily: "var(--font-mono)", color: "#A08B72" }}
+                className="text-[11px] text-background/60"
+                style={{ fontFamily: "var(--font-mono)" }}
               >
                 {t("verdictSignature")}
               </div>

@@ -159,7 +159,8 @@ export function ToolCard({
             className="absolute top-3 left-3 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold shrink-0"
             style={{
               backgroundColor: "var(--tool-accent)",
-              color: "oklch(0.96 0.01 60)",
+              // The accent is the ink colour, so the number takes the page colour.
+              color: "var(--background)",
             }}
           >
             {rank}

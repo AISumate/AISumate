@@ -168,13 +168,18 @@ const cleanText = cleanReviewText;
 const CONFIDENCE_STYLES: Record<
   string,
   {
+    /** How much of the dot is filled. The site is black and white, so the
+     *  level is shown by fill (full, half, empty ring), not by hue. */
     dot: string;
     labelKey: "confidenceHigh" | "confidenceMedium" | "confidenceLow";
   }
 > = {
-  high: { dot: "#4E7A4E", labelKey: "confidenceHigh" },
-  medium: { dot: "#B8863B", labelKey: "confidenceMedium" },
-  low: { dot: "#A03D12", labelKey: "confidenceLow" },
+  high: { dot: "var(--foreground)", labelKey: "confidenceHigh" },
+  medium: {
+    dot: "linear-gradient(90deg, var(--foreground) 50%, transparent 50%)",
+    labelKey: "confidenceMedium",
+  },
+  low: { dot: "transparent", labelKey: "confidenceLow" },
 };
 
 /**
@@ -257,8 +262,8 @@ export function ConfidenceBadge({ level }: { level?: string }) {
       style={{ fontFamily: "var(--font-mono)" }}
     >
       <span
-        className="h-1.5 w-1.5 rounded-full shrink-0"
-        style={{ backgroundColor: style.dot }}
+        className="h-2 w-2 shrink-0 rounded-full border border-foreground"
+        style={{ background: style.dot }}
       />
       {t(style.labelKey)}
     </span>
@@ -361,7 +366,7 @@ export function ReviewDetails({ review }: { review: ReviewInfo }) {
                   key={i}
                   className="flex gap-1.5 text-xs text-popover-foreground leading-snug"
                 >
-                  <span className="shrink-0" style={{ color: "#4E7A4E" }}>
+                  <span className="shrink-0 font-bold text-foreground">
                     +
                   </span>
                   {item}
@@ -382,7 +387,7 @@ export function ReviewDetails({ review }: { review: ReviewInfo }) {
                   key={i}
                   className="flex gap-1.5 text-xs text-popover-foreground leading-snug"
                 >
-                  <span className="shrink-0" style={{ color: "#A03D12" }}>
+                  <span className="shrink-0 font-bold text-foreground">
                     −
                   </span>
                   {item}
