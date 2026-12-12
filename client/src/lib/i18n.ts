@@ -324,7 +324,7 @@ export const translations = {
     heroHeadlineHighlight: "AI tool",
     heroHeadlineLine2: "Skip the noise.",
     heroDescription:
-      "Every tool is tested, rated, and reviewed in English and Spanish — updated daily to save you time and money.",
+      "We find the tools so you don't have to.",
     heroSearchPlaceholder: "Search a tool, task, or category…",
     heroTryLabel: "Try:",
     heroChipVoiceCloning: "voice cloning",
@@ -332,6 +332,10 @@ export const translations = {
     heroChipImageUpscaler: "image upscaler",
     trustCurated: "Human-curated",
     trustBilingual: "EN / ES reviews",
+    heroUpdatedDaily: "Updated daily",
+    heroBrowsePrefix: "Browse",
+    heroBrowseSuffix: "tools",
+    heroBrowseAll: "Browse the tools",
 
     // Header
     submitATool: "Submit a tool",
@@ -683,7 +687,7 @@ export const translations = {
     heroHeadlineHighlight: "herramienta de IA correcta",
     heroHeadlineLine2: "Sin el ruido.",
     heroDescription:
-      "Cada herramienta es probada, calificada y reseñada en inglés y español — actualizada a diario para ahorrarte tiempo y dinero.",
+      "Encontramos las herramientas para que tú no tengas que hacerlo.",
     heroSearchPlaceholder: "Busca una herramienta, tarea o categoría…",
     heroTryLabel: "Prueba:",
     heroChipVoiceCloning: "clonación de voz",
@@ -691,6 +695,10 @@ export const translations = {
     heroChipImageUpscaler: "mejorador de imágenes",
     trustCurated: "Curado por humanos",
     trustBilingual: "Reseñas EN / ES",
+    heroUpdatedDaily: "Actualizado a diario",
+    heroBrowsePrefix: "Explora",
+    heroBrowseSuffix: "herramientas",
+    heroBrowseAll: "Explora las herramientas",
 
     // Header
     submitATool: "Enviar una herramienta",

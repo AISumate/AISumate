@@ -73,7 +73,7 @@ export function SectionTabs() {
   }, [activeTab]);
 
   return (
-    <div className="flex-1">
+    <div id="directory" className="flex-1 scroll-mt-20">
       {!navHidden && (
         <GroupedCategoryNav activeTab={activeTab} onChange={setActiveTab} />
       )}

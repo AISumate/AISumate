@@ -440,11 +440,9 @@ export function VisitButton({
     <Button
       asChild
       size="sm"
+      // No inline colour: the Button's default variant is the site's action
+      // colour, the one hue on an otherwise black-and-white page.
       className={compact ? "h-7 px-3 text-xs" : (className ?? "w-full")}
-      style={{
-        backgroundColor: "var(--tool-accent, var(--primary))",
-        color: "oklch(0.96 0.01 60)",
-      }}
     >
       {/* sponsored+nofollow: this is a directory whose outbound links may become
           affiliate links — Google requires rel=sponsored on paid links, and

@@ -106,7 +106,7 @@ const NAV_GROUPS: NavGroup[] = [
 const pillBase =
   "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs sm:px-3.5 sm:py-1.5 sm:text-sm font-semibold transition-all cursor-pointer";
 const pillActive =
-  "bg-primary text-primary-foreground shadow-[0_2px_10px_color-mix(in_srgb,var(--primary)_35%,transparent)]";
+  "bg-action text-action-foreground";
 const pillInactive =
   "border border-border text-muted-foreground hover:text-foreground hover:border-primary/50 data-[state=open]:text-foreground data-[state=open]:border-primary/50";
 
