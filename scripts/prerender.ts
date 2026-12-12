@@ -600,7 +600,27 @@ function legalHtml(doc: LegalDoc, canonicalPath: string): string {
 
 /* --------------------------------- catalog --------------------------------- */
 
-function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
+/** Blog posts for the crawler home page, newest first, each linked by name. */
+function blogLinksHtml(posts: BlogEntry[]): string {
+  if (!posts.length) return "";
+  const items = [...posts]
+    .sort((a, b) => b.publishedDate.localeCompare(a.publishedDate))
+    .map(p => {
+      const desc = p.desc ? ` — ${esc(metaDescription(p.desc, 160))}` : "";
+      const date = p.publishedDate
+        ? ` <time datetime="${esc(p.publishedDate.slice(0, 10))}">${esc(p.publishedDate.slice(0, 10))}</time>`
+        : "";
+      return `<li><a href="/blog/${esc(p.slug)}"><strong>${esc(p.name)}</strong></a>${date}${desc}</li>`;
+    })
+    .join("");
+  return `<section><h2>From the aisumate blog</h2><ul>${items}</ul></section>`;
+}
+
+function buildCatalogHtml(
+  entries: Entry[],
+  roundedTotal: string,
+  posts: BlogEntry[]
+): string {
   // Dedupe by name for DISPLAY (a tool can live in several tables) — the kept
   // entry's internal page is the link target. Tool pages exist for every entry.
   const seen = new Set<string>();
@@ -637,7 +657,13 @@ function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
     `${START}` +
     `<div id="seo" hidden>` +
     `<h1>aisumate — AI Productivity Tools Directory</h1>` +
-    `<p>Browse ${roundedTotal} human-curated AI tools, rated and reviewed in English and Spanish.</p>` +
+    // The name is spelled out in plain sentences on purpose: Google corrects
+    // "aisumate" to an unrelated word, and text that uses the name as a name
+    // is one of the signals that it is one. Keep these sentences true.
+    `<p>aisumate (aisumate.com, also written AI Sumate) is a human-curated directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
+    `<p>aisumate also publishes a weekly AI news roundup and a weekly newsletter of new tools added to the directory. Contact aisumate at hello@aisumate.com.</p>` +
+    blogLinksHtml(posts) +
+    `<h2>The aisumate directory, by category</h2>` +
     sections +
     `</div>` +
     `${END}`
@@ -660,7 +686,11 @@ function buildJsonLd(count: number): string {
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "aisumate",
-      alternateName: "AI Productivity Tools Directory",
+      alternateName: [
+        "AI Sumate",
+        "aisumate.com",
+        "AI Productivity Tools Directory",
+      ],
       url: `${SITE_URL}/`,
       description,
     },
@@ -668,8 +698,12 @@ function buildJsonLd(count: number): string {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: "aisumate",
+      alternateName: ["AI Sumate", "aisumate.com"],
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/aisumate-logo-192.png`,
+      email: "hello@aisumate.com",
+      description:
+        "aisumate is a human-curated directory of AI tools, rated and reviewed in English and Spanish.",
     },
   ];
   return (
@@ -759,18 +793,20 @@ async function main() {
   const humanHtml = shell.replace("</head>", `${jsonld}</head>`);
   writeFileSync(APP_HTML, humanHtml, "utf8");
 
+  // Fetched before seo.html so the crawler home page can link every post.
+  const posts = await collectBlog();
+
   // seo.html — shell + catalogue when we have it (identical to app.html if not).
   const botHtml = entries.length
     ? humanHtml.replace(
         '<div id="root">',
-        `${buildCatalogHtml(entries, roundedCount(entries.length))}<div id="root">`
+        `${buildCatalogHtml(entries, roundedCount(entries.length), posts)}<div id="root">`
       )
     : humanHtml;
   writeFileSync(SEO_HTML, botHtml, "utf8");
 
   // Per-tool + per-post static pages, and the full sitemap (only when the
   // catalogue fetched — a Teable outage must not blank an existing sitemap).
-  const posts = await collectBlog();
   const blogPages = writeBlogPages(posts);
   let toolPages = 0;
   const canonicals = canonicalMap(entries);
