@@ -13,8 +13,9 @@ import { lastTab } from "@/lib/lastTab";
  *
  * The posts live in the AI Media table and used to be readable only through a
  * modal on the Blog tab — no URL to share, and nothing for a crawler to index.
- * This page gives each one a real address; scripts/prerender.ts writes the
- * matching static twin so the body text is visible to search engines.
+ * This page gives each one a real address. Crawlers get HTML from
+ * server/seoLive.ts (refreshed from Teable about once an hour) so a new post
+ * does not stay 404 until the next deploy.
  *
  * Matched on the record's Slug, falling back to the record id so a post with
  * an empty Slug column is still reachable.

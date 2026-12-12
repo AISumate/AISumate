@@ -21,8 +21,8 @@ import { ToolLanding } from "./ToolLanding";
  * Shareable per-listing page: /tool/:table/:id
  *
  * Every listing the site shows in a modal is also reachable at a real URL, so
- * people can share/bookmark it and crawlers can index it (bots get a static
- * prerendered twin of this page — see scripts/prerender.ts + vercel.json).
+ * people can share/bookmark it and crawlers can index it (bots get HTML from
+ * server/seoLive.ts, same builders as scripts/prerender.ts, cached about an hour).
  * Data comes from `listing.get` — one full row, plus up to three related cards.
  * The catalogue lists are paged and do not carry review text.
  */

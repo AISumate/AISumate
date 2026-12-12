@@ -8,12 +8,12 @@
  *   • app.html        — the lean human shell + small JSON-LD.
  *   • seo.html        — shell + the full catalogue as text, every entry linked
  *                       to its internal /tool/<table>/<id> page (crawl graph).
- *   • tools-static/<table>/<id>.html — a static twin of every listing's page
- *                       (name, description, review, outbound link) served to
- *                       bots at /tool/<table>/<id>; humans get the SPA there.
+ *   • tools-static/<table>/<id>.html — a static twin of every listing's page.
+ *                       Crawlers are no longer sent here; server/seoLive.ts
+ *                       renders /tool/<table>/<id> for them. Humans get the SPA.
  *   • privacy.html / terms.html — static twins of the legal pages, from the
  *                       same shared/legalContent.ts the React pages render.
- *   • sitemap.xml     — home + legal + every tool URL.
+ *   • The sitemap is not shipped. server/seoLive.ts builds it on request.
  *
  * Best-effort: if Teable is unreachable at build time it ships the shell and
  * legal pages without the catalogue, and never blocks a deploy.
@@ -29,8 +29,9 @@ import {
 import path from "node:path";
 import {
   GENERIC_TABLES,
-  // Full rows, on purpose. Public tRPC lists are paged and slim; sitemap and
-  // the static tool pages need every record, and they only run at build time.
+  // Full rows, on purpose. Public tRPC lists are paged and slim. The sitemap
+  // and the crawler pages need every record. This script runs at build time;
+  // server/seoLive.ts calls the same collectors when a crawler asks.
   fetchGenericTools,
   fetchAllTools,
   fetchLlmModels,
@@ -79,6 +80,11 @@ interface Entry {
   reviewTitle: string;
   /** Paid placement — the static twin must carry the marking too. */
   sponsored: boolean;
+  /** AI Media columns. Empty on every other table. */
+  slug: string;
+  body: string;
+  author: string;
+  publishedDate: string;
 }
 
 function esc(s: string): string {
@@ -130,6 +136,10 @@ function normalize(
     review: item.blogPostEn || "",
     reviewTitle: item.blogTitleEn || "",
     sponsored: Boolean(item.sponsored),
+    slug: item.slug || "",
+    body: item.bodyEn || "",
+    author: item.author || "",
+    publishedDate: item.publishedDate || "",
   };
 }
 
@@ -156,32 +166,62 @@ function reviewHtml(title: string, body: string): string {
   return `<h2>Our review</h2>${title ? `<h3>${esc(title)}</h3>` : ""}${paras}`;
 }
 
-async function collect(): Promise<Entry[]> {
-  const groups: Entry[][] = [];
-  const [aiTools, llms, repos, viral] = await Promise.all([
-    fetchAllTools().catch(() => []),
-    fetchLlmModels().catch(() => []),
-    fetchGithubRepos().catch(() => []),
-    fetchWeeklyViralGithubRepos().catch(() => []),
-  ]);
-  groups.push(aiTools.map(t => normalize(t, "tools", "AI Tools")));
-  groups.push(llms.map(t => normalize(t, "llms", "LLMs")));
-  groups.push(repos.map(t => normalize(t, "github", "GitHub Repos")));
-  groups.push(
-    viral.map(t => normalize(t, "weeklyViralGithub", "GitHub Repos"))
-  );
+type SourceJob = {
+  key: string;
+  label: string;
+  load: () => Promise<unknown[]>;
+};
 
-  // Generic tables one at a time — gentle on Teable's rate limit.
-  for (const table of GENERIC_TABLES) {
-    try {
-      const rows = await fetchGenericTools(table.key);
-      groups.push(rows.map(t => normalize(t, table.key, table.label)));
-    } catch {
-      // skip a table that fails; keep the rest
-    }
+/**
+ * Same catalogue the build walks. Lifetime deals are intentionally absent —
+ * that tab is hidden and must not enter the sitemap. Quarantine and unpublished
+ * AI Media drafts are dropped inside the fetchers, not here.
+ */
+const SOURCES: SourceJob[] = [
+  { key: "tools", label: "AI Tools", load: fetchAllTools },
+  { key: "llms", label: "LLMs", load: fetchLlmModels },
+  { key: "github", label: "GitHub Repos", load: fetchGithubRepos },
+  {
+    key: "weeklyViralGithub",
+    label: "GitHub Repos",
+    load: fetchWeeklyViralGithubRepos,
+  },
+  ...GENERIC_TABLES.map(table => ({
+    key: table.key,
+    label: table.label,
+    load: () => fetchGenericTools(table.key),
+  })),
+];
+
+export const SEO_SOURCE_KEYS: readonly string[] = SOURCES.map(source => source.key);
+
+async function loadSource(source: SourceJob): Promise<Entry[]> {
+  try {
+    const rows = await source.load();
+    return rows
+      .map(row => normalize(row, source.key, source.label))
+      .filter(entry => entry.name && entry.id);
+  } catch {
+    return [];
   }
+}
 
-  return groups.flat().filter(e => e.name && e.id);
+/** One table. Unknown keys are empty so a bad URL cannot wander the catalogue. */
+export async function collectSource(key: string): Promise<Entry[]> {
+  const source = SOURCES.find(item => item.key === key);
+  if (!source) return [];
+  return loadSource(source);
+}
+
+async function collect(): Promise<Entry[]> {
+  // The first four tables are independent. The generic ones run one at a time
+  // so a cold build does not burst Teable's rate limit.
+  const head = await Promise.all(SOURCES.slice(0, 4).map(loadSource));
+  const tail: Entry[][] = [];
+  for (const source of SOURCES.slice(4)) {
+    tail.push(await loadSource(source));
+  }
+  return [...head.flat(), ...tail.flat()];
 }
 
 /* ------------------------------ shared chrome ------------------------------ */
@@ -332,7 +372,7 @@ function canonicalMap(entries: Entry[]): Map<string, string> {
     else groups.set(key, [e]);
   }
   const out = new Map<string, string>();
-  for (const group of groups.values()) {
+  for (const group of Array.from(groups.values())) {
     if (group.length < 2) continue;
     const winner = [...group].sort(betterCanonical)[0];
     for (const e of group) {
@@ -485,25 +525,24 @@ interface BlogEntry {
  * crawler before — normalize() only carries the summary — so search engines
  * saw a 40-word teaser of a 12,000-word article. These twins carry the text.
  */
-async function collectBlog(): Promise<BlogEntry[]> {
-  let rows: Awaited<ReturnType<typeof fetchGenericTools>> = [];
-  try {
-    rows = await fetchGenericTools("aiMedia");
-  } catch {
-    return [];
-  }
-  return rows
-    .filter(r => String(r.bodyEn ?? "").trim())
-    .map(r => ({
-      slug: blogSlug(r.slug, r.id),
-      name: r.name,
-      desc: r.descriptionEn || "",
-      body: String(r.bodyEn ?? ""),
-      author: r.author || "",
-      category: r.category || "",
-      publishedDate: r.publishedDate || "",
-      iconUrl: r.iconUrl || "",
+/** Long-form AI Media posts. A row with no body is a listing, not a post. */
+export function blogEntries(entries: Entry[]): BlogEntry[] {
+  return entries
+    .filter(entry => entry.tableKey === "aiMedia" && entry.body.trim())
+    .map(entry => ({
+      slug: blogSlug(entry.slug, entry.id),
+      name: entry.name,
+      desc: entry.desc,
+      body: entry.body,
+      author: entry.author,
+      category: entry.category,
+      publishedDate: entry.publishedDate,
+      iconUrl: entry.iconUrl,
     }));
+}
+
+async function collectBlog(): Promise<BlogEntry[]> {
+  return blogEntries(await collectSource("aiMedia"));
 }
 
 function blogPageHtml(e: BlogEntry): string {
@@ -617,7 +656,7 @@ function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
     if (!byCat.has(cat)) byCat.set(cat, []);
     byCat.get(cat)!.push(e);
   }
-  const cats = [...byCat.keys()].sort((a, b) => a.localeCompare(b));
+  const cats = Array.from(byCat.keys()).sort((a, b) => a.localeCompare(b));
 
   const sections = cats
     .map(cat => {
@@ -679,6 +718,31 @@ function buildJsonLd(count: number): string {
   );
 }
 
+/** Drop a previous injection so the live route can refresh counts and links. */
+function strip(html: string, start: string, end: string): string {
+  const re = new RegExp(`${start}[\\s\\S]*?${end}`, "g");
+  return html.replace(re, "");
+}
+
+/**
+ * Bot homepage: the built app shell plus the hidden catalogue. The shell keeps
+ * the asset URLs from this deploy; the catalogue is the part that goes stale.
+ */
+export function renderBotHome(shell: string, entries: Entry[]): string {
+  const jsonld = buildJsonLd(entries.length);
+  let html = strip(shell, LD_START, LD_END);
+  html = strip(html, START, END);
+  if (!html.includes("</head>") || !html.includes('<div id="root">')) {
+    throw new Error("seo shell is missing </head> or #root");
+  }
+  html = html.replace("</head>", `${jsonld}</head>`);
+  if (!entries.length) return html;
+  return html.replace(
+    '<div id="root">',
+    `${buildCatalogHtml(entries, roundedCount(entries.length))}<div id="root">`
+  );
+}
+
 /* --------------------------------- sitemap --------------------------------- */
 
 function buildSitemap(
@@ -710,12 +774,6 @@ function buildSitemap(
 }
 
 /* ----------------------------------- main ---------------------------------- */
-
-/** Remove any previously-injected block so re-runs stay idempotent. */
-function strip(html: string, start: string, end: string): string {
-  const re = new RegExp(`${start}[\\s\\S]*?${end}`, "g");
-  return html.replace(re, "");
-}
 
 const kb = (s: string) => Math.round(Buffer.byteLength(s) / 1024);
 
@@ -756,8 +814,15 @@ async function main() {
   const jsonld = buildJsonLd(entries.length);
 
   // app.html — lean human shell + JSON-LD. ALWAYS written (it's the "/" target).
+  // api/app-shell.html is the same shell for the live crawler homepage, which
+  // has to inject a fresh catalogue without a redeploy. Gitignored.
   const humanHtml = shell.replace("</head>", `${jsonld}</head>`);
   writeFileSync(APP_HTML, humanHtml, "utf8");
+  writeFileSync(
+    path.resolve(process.cwd(), "api/app-shell.html"),
+    humanHtml,
+    "utf8"
+  );
 
   // seo.html — shell + catalogue when we have it (identical to app.html if not).
   const botHtml = entries.length
@@ -768,32 +833,59 @@ async function main() {
     : humanHtml;
   writeFileSync(SEO_HTML, botHtml, "utf8");
 
-  // Per-tool + per-post static pages, and the full sitemap (only when the
-  // catalogue fetched — a Teable outage must not blank an existing sitemap).
+  // Static twins remain so a build can be inspected. Crawlers are routed to
+  // server/seoLive.ts instead, which rebuilds from Teable on a one-hour cache.
   const posts = await collectBlog();
   const blogPages = writeBlogPages(posts);
   let toolPages = 0;
   const canonicals = canonicalMap(entries);
+  const sitemapUrls = entries.length
+    ? entries.length - canonicals.size + posts.length + 3
+    : 0;
   if (entries.length) {
     toolPages = writeToolPages(entries, canonicals);
-    writeFileSync(
-      path.join(OUT, "sitemap.xml"),
-      buildSitemap(entries, posts, canonicals),
-      "utf8"
-    );
+    // Generate once so a broken sitemap fails the build. The file itself is
+    // deleted below: a /sitemap.xml on disk is served before rewrites and
+    // would freeze the live route until the next deploy. Vite also copies
+    // the stub in client/public/sitemap.xml; that has to go too.
+    const xml = buildSitemap(entries, posts, canonicals);
+    if (!xml.includes(`${SITE_URL}/</loc>`)) {
+      throw new Error("[prerender] sitemap generator returned no home URL");
+    }
   }
+  const sitemapFile = path.join(OUT, "sitemap.xml");
+  if (existsSync(sitemapFile)) rmSync(sitemapFile);
+  // These copies are frozen at build time. Crawlers are routed to the live
+  // route; shipping the files as well would leave a second, stale URL.
+  rmSync(path.join(OUT, "seo.html"), { force: true });
+  rmSync(path.join(OUT, "tools-static"), { recursive: true, force: true });
+  rmSync(path.join(OUT, "blog-static"), { recursive: true, force: true });
 
   // Remove index.html so "/" resolves through the vercel.json UA rewrite
   // (a filesystem index.html is served before rewrites run).
   if (existsSync(INDEX_HTML)) rmSync(INDEX_HTML);
 
   console.log(
-    `[prerender] app.html ${kb(humanHtml)} KB · seo.html ${kb(botHtml)} KB · ` +
-      `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate) · ` +
-      `${blogPages} blog pages · ` +
-      `sitemap ${entries.length ? entries.length - canonicals.size + posts.length + 3 : "(kept static)"} URLs · ` +
+    `[prerender] app.html ${kb(humanHtml)} KB · ` +
+      `catalogue HTML ${kb(botHtml)} KB (not shipped) · ` +
+      `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate, not shipped) · ` +
+      `${blogPages} blog pages (not shipped) · ` +
+      `sitemap live (${sitemapUrls ? `${sitemapUrls} URLs` : "no catalogue at build"}) · ` +
       `privacy/terms static · removed index.html.`
   );
 }
 
-main();
+export {
+  blogPageHtml,
+  buildSitemap,
+  canonicalMap,
+  toolPageHtml,
+};
+export type { BlogEntry, Entry };
+
+// Importing this module from the server must not prerender. tsx sets argv[1]
+// to this file; the bundled API entry does not end in prerender.ts.
+const prerenderArg = process.argv[1] ?? "";
+if (/(?:^|[/\\])prerender\.ts$/.test(prerenderArg)) {
+  main();
+}

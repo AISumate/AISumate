@@ -6,6 +6,7 @@
   "framework": null,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/sitemap.xml", "destination": "/api?__seo=sitemap" },
     {
       "source": "/",
       "has": [
@@ -15,7 +16,7 @@
           "value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|facebookexternalhit|[Ee]mbedly|Google|[Bb]ing|Baidu|Yandex|DuckDuck|WhatsApp|Slack|Discord|Telegram|Applebot|Pinterest|Twitter|LinkedIn|Quora|Chrome-Lighthouse|HeadlessChrome).*"
         }
       ],
-      "destination": "/seo.html"
+      "destination": "/api?__seo=home"
     },
     { "source": "/", "destination": "/app.html" },
     {
@@ -27,7 +28,7 @@
           "value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|facebookexternalhit|[Ee]mbedly|Google|[Bb]ing|Baidu|Yandex|DuckDuck|WhatsApp|Slack|Discord|Telegram|Applebot|Pinterest|Twitter|LinkedIn|Quora|Chrome-Lighthouse|HeadlessChrome).*"
         }
       ],
-      "destination": "/tools-static/:table/:id.html"
+      "destination": "/api?__seo=tool&table=:table&id=:id"
     },
     { "source": "/tool/:table/:id", "destination": "/app.html" },
     {
@@ -39,7 +40,7 @@
           "value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|facebookexternalhit|[Ee]mbedly|Google|[Bb]ing|Baidu|Yandex|DuckDuck|WhatsApp|Slack|Discord|Telegram|Applebot|Pinterest|Twitter|LinkedIn|Quora|Chrome-Lighthouse|HeadlessChrome).*"
         }
       ],
-      "destination": "/blog-static/:slug.html"
+      "destination": "/api?__seo=blog&slug=:slug"
     },
     { "source": "/blog/:slug", "destination": "/app.html" },
     {
@@ -69,7 +70,8 @@
   ],
   "functions": {
     "api/index.js": {
-      "maxDuration": 30
+      "maxDuration": 60,
+      "includeFiles": "api/app-shell.html"
     }
   }
 }

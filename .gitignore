@@ -116,6 +116,9 @@ client/public/__manus__/version.json
 # Vercel local project link (contains org/project ids)
 .vercel/
 
+# App shell copied by scripts/prerender.ts for the live crawler homepage.
+api/app-shell.html
+
 # Manus debug logs
 .manus-logs/
 
