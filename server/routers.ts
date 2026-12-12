@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { staggeredAll } from "./_core/batch";
 import { systemRouter } from "./_core/systemRouter";
+import { directoryRouter } from "./directory";
 import { publicProcedure, router } from "./_core/trpc";
 import {
   categoryKey,
@@ -759,6 +760,8 @@ export const appRouter = router({
         };
       }),
   }),
+
+  directory: directoryRouter,
 
   listing: router({
     /**

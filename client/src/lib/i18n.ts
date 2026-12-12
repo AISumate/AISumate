@@ -75,6 +75,7 @@ export const translations = {
     notFoundBody:
       "That page doesn't exist — the whole directory lives on the home page.",
     goHome: "Go to the directory",
+    browseCategories: "Browse by category",
     openToolPage: "Open page",
     copyLink: "Copy link",
     linkCopied: "Link copied",
@@ -429,6 +430,7 @@ export const translations = {
     notFoundBody:
       "Esa página no existe — todo el directorio vive en la página de inicio.",
     goHome: "Ir al directorio",
+    browseCategories: "Explorar por categoría",
     openToolPage: "Abrir página",
     copyLink: "Copiar enlace",
     linkCopied: "Enlace copiado",

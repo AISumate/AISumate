@@ -14,7 +14,9 @@ import {
   type ReviewInfo,
 } from "@/components/toolVisuals";
 import { isLandingTable } from "@shared/simpleTables";
+import { isListingTable } from "@shared/listingTables";
 import { lastTab } from "@/lib/lastTab";
+import { useDocumentMeta } from "@/lib/documentMeta";
 import { ToolLanding } from "./ToolLanding";
 
 /**
@@ -27,38 +29,9 @@ import { ToolLanding } from "./ToolLanding";
  * The catalogue lists are paged and do not carry review text.
  */
 
-// Whitelist doubles as the 404 guard for junk table params. The row itself
-// comes from listing.get, not from paging through a list.
-const LISTING_TABLES = new Set([
-  "tools",
-  "llms",
-  "github",
-  "weeklyViralGithub",
-  "videoImage",
-  "musicVoice",
-  "chatbots",
-  "freeApis",
-  "freeLlmIde",
-  "vibeCoding",
-  "designerTools",
-  "aiInfra",
-  "hardware",
-  "testingTools",
-  "aiSecurity",
-  "businessProductivity",
-  "mcpProviders",
-  "vpsCloud",
-  "aiMedia",
-  "aiInfluencers",
-  "aiSites",
-  "aiDiscord",
-  "auSeoTools",
-  "sumateTopRecommendations",
-  "thisWeeksAiPicks",
-]);
-
 // Which tables get the rich landing layout lives in shared/simpleTables.ts so
 // the crawler twins in scripts/prerender.ts stay in step with this page.
+// Which table keys are real lives in shared/listingTables.ts.
 
 // Fallback for the back link when there's no remembered tab (a shared link, a
 // bookmark). Some tables render as a strip INSIDE another tab rather than as
@@ -77,7 +50,7 @@ export interface AnyListing extends ReviewInfo {
 
 function ToolPageInner({ table, id }: { table: string; id: string }) {
   const { t, language } = useLanguage();
-  const source = LISTING_TABLES.has(table);
+  const source = isListingTable(table);
 
   const query = trpc.listing.get.useQuery(
     { table, id },
@@ -88,12 +61,10 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
   const related = (query.data?.related ?? []) as AnyListing[];
 
   const name = item ? item.name || item.title || "" : "";
-  useEffect(() => {
-    if (name) document.title = `${name} — aisumate`;
-    return () => {
-      document.title = "aisumate — AI Productivity Tools Directory";
-    };
-  }, [name]);
+  useDocumentMeta({
+    title: name ? `${name} — aisumate` : undefined,
+    canonicalPath: source ? `/tool/${table}/${id}` : undefined,
+  });
 
   if (!source) return <NotFoundBlock />;
   if (query.isLoading) {
