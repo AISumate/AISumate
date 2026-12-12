@@ -168,18 +168,32 @@ const cleanText = cleanReviewText;
 const CONFIDENCE_STYLES: Record<
   string,
   {
-    /** How much of the dot is filled. The site is black and white, so the
-     *  level is shown by fill (full, half, empty ring), not by hue. */
+    /** Pill colours. Confidence is the one deliberate exception to the
+     *  black-and-white rule: it sits beside the black AI-first badge and was
+     *  hard to tell apart, so high is light green and low is light red. The
+     *  same tints are used in both themes; medium stays neutral. */
+    pill: string;
+    /** How much of the dot is filled (full, half, empty ring), so the level
+     *  never depends on colour alone. */
     dot: string;
     labelKey: "confidenceHigh" | "confidenceMedium" | "confidenceLow";
   }
 > = {
-  high: { dot: "var(--foreground)", labelKey: "confidenceHigh" },
+  high: {
+    pill: "border-transparent bg-[#bbf7d0] text-[#14532d]",
+    dot: "currentColor",
+    labelKey: "confidenceHigh",
+  },
   medium: {
-    dot: "linear-gradient(90deg, var(--foreground) 50%, transparent 50%)",
+    pill: "border-border text-muted-foreground",
+    dot: "linear-gradient(90deg, currentColor 50%, transparent 50%)",
     labelKey: "confidenceMedium",
   },
-  low: { dot: "transparent", labelKey: "confidenceLow" },
+  low: {
+    pill: "border-transparent bg-[#fecaca] text-[#7f1d1d]",
+    dot: "transparent",
+    labelKey: "confidenceLow",
+  },
 };
 
 /**
@@ -258,11 +272,11 @@ export function ConfidenceBadge({ level }: { level?: string }) {
   if (!style) return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted-foreground"
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${style.pill}`}
       style={{ fontFamily: "var(--font-mono)" }}
     >
       <span
-        className="h-2 w-2 shrink-0 rounded-full border border-foreground"
+        className="h-2 w-2 shrink-0 rounded-full border border-current"
         style={{ background: style.dot }}
       />
       {t(style.labelKey)}
