@@ -13,6 +13,7 @@ export interface TeableRecord {
   name: string;
   fields: Record<string, unknown>;
   createdTime?: string;
+  lastModifiedTime?: string;
 }
 
 export interface TeableField {
@@ -71,6 +72,8 @@ export interface AiTool extends ReviewFields, ToolReviewPost {
   isAffiliate: boolean;
   rating: number;
   isNew: boolean;
+  /** Source-record timestamp (lastModifiedTime, else createdTime) for sitemap lastmod. */
+  updatedAt?: string;
   /** Curated landing-page gallery — see GenericTool.images. */
   images?: string[];
   /** "AI-first" | "AI-enabled" | "General" | "Resource" | "" — see GenericTool.aiRelevance. */
@@ -92,6 +95,8 @@ export interface GithubRepo {
   status: string;
   rating: number;
   isNew: boolean;
+  /** Source-record timestamp (lastModifiedTime, else createdTime) for sitemap lastmod. */
+  updatedAt?: string;
 }
 
 export interface WeeklyViralRepo extends ReviewFields {
@@ -110,6 +115,8 @@ export interface WeeklyViralRepo extends ReviewFields {
   whyViral: string;
   iconUrl: string;
   rating: number;
+  /** Source-record timestamp (lastModifiedTime, else createdTime) for sitemap lastmod. */
+  updatedAt?: string;
 }
 
 export interface LlmModel extends ReviewFields, ToolReviewPost {
@@ -124,6 +131,8 @@ export interface LlmModel extends ReviewFields, ToolReviewPost {
   isAffiliate: boolean;
   rating: number;
   isNew: boolean;
+  /** Source-record timestamp (lastModifiedTime, else createdTime) for sitemap lastmod. */
+  updatedAt?: string;
   /** Curated landing-page gallery — see GenericTool.images. */
   images?: string[];
   /** "AI-first" | "AI-enabled" | "General" | "Resource" | "" — see GenericTool.aiRelevance. */
@@ -158,6 +167,8 @@ export interface GenericTool extends ReviewFields, ToolReviewPost {
   isAffiliate: boolean;
   rating: number;
   isNew: boolean;
+  /** Source-record timestamp (lastModifiedTime, else createdTime) for sitemap lastmod. */
+  updatedAt?: string;
   /**
    * Content-language flags (currently only populated on AI Influencers via
    * its "English"/"Spanish" checkbox columns) — the CHANNEL's own broadcast
@@ -385,6 +396,11 @@ function reviewFields(f: Record<string, unknown>): ReviewFields {
 
 const NEW_BADGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** When the record last changed, for sitemap lastmod. Not a content field. */
+function recordStamp(record: TeableRecord): string {
+  return record.lastModifiedTime || record.createdTime || "";
+}
+
 /**
  * Check if a Teable record was created within the "New" badge window.
  * Teable's own createdTime is the source of truth — the InputDate field was
@@ -490,6 +506,7 @@ async function fetchAllRecords(tableId: string): Promise<TeableRecord[]> {
       name: r.name,
       fields: r.fields,
       createdTime: r.createdTime,
+      lastModifiedTime: r.lastModifiedTime,
     }));
     allRecords.push(...records);
 
@@ -520,6 +537,7 @@ function mapGenericTool(record: TeableRecord): GenericTool {
     isAffiliate: bool(f, "Affiliate"),
     rating: num(f, "Rating 1-5"),
     isNew: isNewRecord(record),
+    updatedAt: recordStamp(record),
     images: imageUrls(f),
     aiRelevance: cleanStr(f, "AI Relevance"),
     sponsored: bool(f, "Sponsored"),
@@ -723,6 +741,7 @@ export async function fetchAllTools(): Promise<AiTool[]> {
         isAffiliate: bool(f, "Affiliate"),
         rating: num(f, "Rating 1-5"),
         isNew: isNewRecord(record),
+        updatedAt: recordStamp(record),
         images: imageUrls(f),
         aiRelevance: cleanStr(f, "AI Relevance"),
         sponsored: bool(f, "Sponsored"),
@@ -757,6 +776,7 @@ export async function fetchGithubRepos(): Promise<GithubRepo[]> {
         status: cleanStr(f, "Status"),
         rating: num(f, "Rating 1-5"),
         isNew: isNewRecord(record),
+        updatedAt: recordStamp(record),
       };
     });
     repos.sort((a, b) => b.stars - a.stars);
@@ -791,6 +811,7 @@ export async function fetchWeeklyViralGithubRepos(): Promise<
         whyViral: cleanStr(f, "Why Viral"),
         iconUrl: iconUrlFor(f, repoUrl),
         rating: num(f, "Rating 1-5"),
+        updatedAt: recordStamp(record),
         ...reviewFields(f),
       };
     });
@@ -824,6 +845,7 @@ export async function fetchLlmModels(): Promise<LlmModel[]> {
         isAffiliate: bool(f, "Affiliate"),
         rating: num(f, "Rating 1-5"),
         isNew: isNewRecord(record),
+        updatedAt: recordStamp(record),
         images: imageUrls(f),
         aiRelevance: cleanStr(f, "AI Relevance"),
         sponsored: bool(f, "Sponsored"),

@@ -4,6 +4,14 @@
   "outputDirectory": "dist/public",
   "installCommand": "pnpm install --frozen-lockfile",
   "framework": null,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "^aisumate\\.com$" }],
+      "destination": "https://www.aisumate.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     {
@@ -65,7 +73,31 @@
       ],
       "destination": "/terms.html"
     },
-    { "source": "/terms", "destination": "/app.html" }
+    { "source": "/terms", "destination": "/app.html" },
+    {
+      "source": "/category/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|facebookexternalhit|[Ee]mbedly|Google|[Bb]ing|Baidu|Yandex|DuckDuck|WhatsApp|Slack|Discord|Telegram|Applebot|Pinterest|Twitter|LinkedIn|Quora|Chrome-Lighthouse|HeadlessChrome).*"
+        }
+      ],
+      "destination": "/directory-static/category/:slug.html"
+    },
+    { "source": "/category/:slug([a-z0-9-]+)", "destination": "/app.html" },
+    {
+      "source": "/best/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|facebookexternalhit|[Ee]mbedly|Google|[Bb]ing|Baidu|Yandex|DuckDuck|WhatsApp|Slack|Discord|Telegram|Applebot|Pinterest|Twitter|LinkedIn|Quora|Chrome-Lighthouse|HeadlessChrome).*"
+        }
+      ],
+      "destination": "/directory-static/best/:slug.html"
+    },
+    { "source": "/best/:slug([a-z0-9-]+)", "destination": "/app.html" }
   ],
   "functions": {
     "api/index.js": {
