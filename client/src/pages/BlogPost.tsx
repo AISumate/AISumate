@@ -7,6 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { BlogArticle, type BlogPostToolInfo } from "@/components/BlogArticle";
 import { lastTab } from "@/lib/lastTab";
+import { useDocumentMeta } from "@/lib/documentMeta";
 
 /**
  * A single blog post at its own URL: /blog/:slug
@@ -37,12 +38,10 @@ export default function BlogPost() {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  useEffect(() => {
-    if (post?.name) document.title = `${post.name} — aisumate`;
-    return () => {
-      document.title = "aisumate — AI Productivity Tools Directory";
-    };
-  }, [post?.name]);
+  useDocumentMeta({
+    title: post?.name ? `${post.name} — aisumate` : undefined,
+    canonicalPath: slug ? `/blog/${slug}` : undefined,
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
