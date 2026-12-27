@@ -127,16 +127,20 @@ function isEntryArray(value: unknown): value is Entry[] {
   return Array.isArray(value);
 }
 
+// Bump when the cached listing shape changes, so a deploy does not keep
+// serving an hour-old snapshot that lacks the new fields.
+const CACHE_SHAPE = "v2";
+
 function metaKey(key: string): string {
-  return `table:${key}:meta`;
+  return `table:${CACHE_SHAPE}:${key}:meta`;
 }
 
 function chunkKey(key: string, index: number): string {
-  return `table:${key}:chunk:${index}`;
+  return `table:${CACHE_SHAPE}:${key}:chunk:${index}`;
 }
 
 function lockKey(key: string): string {
-  return `lock:${key}`;
+  return `lock:${CACHE_SHAPE}:${key}`;
 }
 
 async function readTable(
