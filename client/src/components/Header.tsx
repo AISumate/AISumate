@@ -42,6 +42,12 @@ export function Header() {
 
         {/* Controls */}
         <div className="flex items-center gap-2">
+          <a
+            href="/#browse"
+            className="hidden text-sm font-semibold text-muted-foreground hover:text-foreground sm:inline"
+          >
+            {t("browseCategories")}
+          </a>
           <NewsletterDialog variant="header" />
 
           {/* Language pill toggle */}

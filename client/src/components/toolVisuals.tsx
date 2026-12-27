@@ -16,6 +16,7 @@ import {
   hostnameOf,
   splitReviewItems,
 } from "@shared/reviewSanitize";
+import { starFill, type StarFill } from "@shared/ratingStars";
 
 export { hostnameOf };
 
@@ -81,31 +82,59 @@ export function StarRating({
   starClassName?: string;
 }) {
   if (!rating || rating < 1) return null;
-  const fullStars = Math.floor(rating);
-  const hasHalf = rating % 1 >= 0.5;
+  const fills = starFill(rating);
   return (
     <div
       className="flex items-center gap-0.5"
       aria-label={`Rating: ${rating} out of 5`}
     >
-      {Array.from({ length: 5 }).map((_, i) => {
-        const filled = i < fullStars;
-        const half = i === fullStars && hasHalf;
-        return (
-          <Star
-            key={i}
-            className={`${starClassName} ${filled || half ? "fill-current" : ""}`}
-            style={{
-              color: filled || half ? accent : "var(--muted-foreground)",
-              opacity: filled ? 1 : half ? 0.6 : 0.3,
-            }}
-          />
-        );
-      })}
+      {fills.map((fill, i) => (
+        <RatingStar
+          key={i}
+          fill={fill}
+          accent={accent}
+          starClassName={starClassName}
+        />
+      ))}
       <span className="ml-1 text-xs font-medium text-muted-foreground">
         {rating.toFixed(1)}
       </span>
     </div>
+  );
+}
+
+function RatingStar({
+  fill,
+  accent,
+  starClassName,
+}: {
+  fill: StarFill;
+  accent: string;
+  starClassName: string;
+}) {
+  if (fill === "half") {
+    return (
+      <span className={`relative inline-flex shrink-0 ${starClassName}`} aria-hidden="true">
+        <Star
+          className={`${starClassName} opacity-30`}
+          style={{ color: "var(--muted-foreground)" }}
+        />
+        <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: "50%" }}>
+          <Star className={`${starClassName} fill-current`} style={{ color: accent }} />
+        </span>
+      </span>
+    );
+  }
+  const filled = fill === "full";
+  return (
+    <Star
+      aria-hidden="true"
+      className={`${starClassName} ${filled ? "fill-current" : ""}`}
+      style={{
+        color: filled ? accent : "var(--muted-foreground)",
+        opacity: filled ? 1 : 0.3,
+      }}
+    />
   );
 }
 

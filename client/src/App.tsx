@@ -8,6 +8,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import Home from "./pages/Home";
 import ToolPage from "./pages/ToolPage";
 import BlogPost from "./pages/BlogPost";
+import { DirectoryPage } from "./pages/DirectoryPage";
 import { LegalPage } from "./pages/LegalPage";
 import { InfoPage } from "./pages/InfoPage";
 import { PRIVACY, TERMS } from "@shared/legalContent";
@@ -22,6 +23,8 @@ function Router() {
       <Route path={"/tool/:table/:id"} component={ToolPage} />
       {/* Blog posts by slug — /tool/aiMedia/:id still resolves, for old links. */}
       <Route path={"/blog/:slug"} component={BlogPost} />
+      <Route path={"/category/:slug"}>{() => <DirectoryPage kind="category" />}</Route>
+      <Route path={"/best/:slug"}>{() => <DirectoryPage kind="best" />}</Route>
       <Route path={"/privacy"}>{() => <LegalPage doc={PRIVACY} />}</Route>
       <Route path={"/terms"}>{() => <LegalPage doc={TERMS} />}</Route>
       <Route path={"/about"}>{() => <InfoPage doc={ABOUT} />}</Route>

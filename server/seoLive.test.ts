@@ -27,6 +27,7 @@ function entry(overrides: Partial<Entry> & Pick<Entry, "tableKey" | "id" | "name
     review: "",
     reviewTitle: "",
     sponsored: false,
+    updatedAt: "",
     slug: "",
     body: "",
     author: "",

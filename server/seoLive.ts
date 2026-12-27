@@ -10,6 +10,7 @@ import {
   blogPageHtml,
   buildSitemap,
   canonicalMap,
+  categoryPathMap,
   collectSource,
   renderBotHome,
   toolPageHtml,
@@ -553,7 +554,13 @@ async function sendTool(
     res
       .status(200)
       .type("text/html; charset=utf-8")
-      .send(toolPageHtml(entry, canonicals.get(`${entry.tableKey}/${entry.id}`)));
+      .send(
+        toolPageHtml(
+          entry,
+          canonicals.get(`${entry.tableKey}/${entry.id}`),
+          categoryPathMap(catalogue.entries)
+        )
+      );
   } catch (error) {
     console.error("[seo] tool page failed", error);
     sendUnavailable(res);
