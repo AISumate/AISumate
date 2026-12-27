@@ -50,19 +50,27 @@ function formatWeekOf(dateStr: string): string {
  * on touch devices; the rank badge and the "+stars this week" pill are passed
  * through ToolCard's optional rank/cornerBadge slots.
  */
-export function WeeklyViralGithubSection() {
+export function WeeklyViralGithubSection({
+  limit,
+}: {
+  /** Show only the top N by weekly rank (the home page shows 5). Omit for all. */
+  limit?: number;
+} = {}) {
   const { t, language } = useLanguage();
   const query = trpc.weeklyViralGithub.list.useInfiniteQuery(
-    { limit: LIST_PAGE_SIZE_MAX },
+    { limit: limit ? Math.min(limit, LIST_PAGE_SIZE_MAX) : LIST_PAGE_SIZE_MAX },
     {
       initialCursor: 1,
-      getNextPageParam: last => last.nextCursor ?? undefined,
+      // A limited strip is one page by definition; never fetch the rest.
+      getNextPageParam: last =>
+        limit ? undefined : (last.nextCursor ?? undefined),
       refetchOnWindowFocus: false,
     }
   );
 
-  const repos = (query.data?.pages.flatMap(page => page.repos) ??
+  const all = (query.data?.pages.flatMap(page => page.repos) ??
     []) as WeeklyViralRepo[];
+  const repos = limit ? all.slice(0, limit) : all;
 
   // Supplementary content: while loading or if the table is empty, render
   // nothing rather than an empty box above the real GitHub Repos table.

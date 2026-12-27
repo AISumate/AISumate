@@ -48,6 +48,38 @@ one registry line in `server/teable.ts` + one router line + a list test.
 - The standalone server (`server/_core/index.ts`, used by `pnpm dev` and any
   VPS deploy) uses the same `createApp()` — one API codebase, two runtimes.
 
+## Crawler pages and the sitemap
+
+Visitors load the SPA, which reads Teable on request. Crawlers do not. `vercel.json`
+sends bot user-agents for `/`, `/tool/:table/:id`, and `/blog/:slug`, plus every
+request for `/sitemap.xml`, to the API (`server/seoLive.ts`). That route uses the
+same renderers and the same dedupe / quarantine / unpublished filters as the build.
+
+Each Teable table is cached for **one hour** (Vercel Runtime Cache when the
+function is on Vercel, so a crawl does not call Teable once per URL). The CDN
+holds the rendered HTML and sitemap for the same hour (`s-maxage=3600`). A new,
+edited, or removed tool or post is visible to crawlers on the next refresh,
+about an hour at most. A Teable miss keeps the last good copy of that table
+instead of publishing an empty sitemap. Removed and quarantined rows are absent
+from the next sitemap because it is rebuilt from the current fetch.
+
+The build still generates the tool and blog HTML so a broken renderer fails
+the deploy, then deletes `sitemap.xml`, `seo.html`, `tools-static/`, and
+`blog-static/` so a frozen file cannot shadow the live route. `robots.txt`
+disallows those directories in case an older deploy left them crawlable.
+
+`SEO_REVALIDATE_SECRET` is optional. The hour does not depend on it. To refresh
+before the hour is up:
+
+```bash
+curl -X POST -H "Authorization: Bearer $SEO_REVALIDATE_SECRET" \
+  https://<deployment>/api/seo/revalidate
+```
+
+That drops the catalogue cache and marks the CDN tag `seo` stale. Set the
+variable in Vercel (Production and Preview) if you want the endpoint; leave it
+unset and the route stays hidden.
+
 ## One-time setup (AISumate GitHub + Vercel account)
 
 The GitHub account is **`AISumate`** (a personal user account, not an org) and

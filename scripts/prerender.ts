@@ -8,12 +8,15 @@
  *   • app.html        — the lean human shell + small JSON-LD.
  *   • seo.html        — shell + the full catalogue as text, every entry linked
  *                       to its internal /tool/<table>/<id> page (crawl graph).
- *   • tools-static/<table>/<id>.html — a static twin of every listing's page
- *                       (name, description, review, outbound link) served to
- *                       bots at /tool/<table>/<id>; humans get the SPA there.
- *   • privacy.html / terms.html — static twins of the legal pages, from the
- *                       same shared/legalContent.ts the React pages render.
- *   • sitemap.xml     — home + legal + every tool URL.
+ *   • tools-static/<table>/<id>.html — a static twin of every listing's page.
+ *                       Crawlers are no longer sent here; server/seoLive.ts
+ *                       renders /tool/<table>/<id> for them. Humans get the SPA.
+ *   • privacy.html / terms.html / about.html / contact.html — static twins
+ *                       of those pages, from the same shared modules the
+ *                       React pages render.
+ *   • directory-static/category|best — category and best-of pages for crawlers.
+ *   • llms.txt        — text/plain index of the real sections.
+ *   • The sitemap is not shipped. server/seoLive.ts builds it on request.
  *
  * Best-effort: if Teable is unreachable at build time it ships the shell and
  * legal pages without the catalogue, and never blocks a deploy.
@@ -38,6 +41,12 @@ import {
   fetchWeeklyViralGithubRepos,
 } from "../server/teable";
 import { PRIVACY, TERMS, type LegalDoc } from "../shared/legalContent";
+import { ABOUT, CONTACT, type InfoDoc } from "../shared/sitePages";
+import {
+  canonicalMap,
+  toolPath,
+  type CanonicalListing,
+} from "../shared/canonicalListing";
 import { metaDescription } from "../shared/metaDescription";
 import { isLandingTable } from "../shared/simpleTables";
 import {
@@ -49,7 +58,7 @@ import { blogSlug } from "../shared/blogSlug";
 import { mshotsUrl } from "../shared/screenshot";
 import { proxyImg } from "../server/imgProxy";
 import { SITE_ORIGIN } from "../shared/site";
-import { safeSegment } from "../shared/paths";
+import { safeSegment } from "../shared/canonicalListing";
 import {
   buildDirectoryPages,
   listingPath,
@@ -79,18 +88,12 @@ const END = "<!--seo-prerender-end-->";
 const LD_START = "<!--seo-jsonld-start-->";
 const LD_END = "<!--seo-jsonld-end-->";
 
-interface Entry {
-  tableKey: string;
-  id: string;
-  name: string;
+interface Entry extends CanonicalListing {
   desc: string;
-  url: string;
   category: string;
   rating: number;
-  pros: string;
   cons: string;
   cost: string;
-  verdict: string;
   /** Curated gallery from the Teable "Images" column (may be empty). */
   images: string[];
   iconUrl: string;
@@ -101,6 +104,11 @@ interface Entry {
   sponsored: boolean;
   /** ISO timestamp from the source record, when Teable sent one. */
   updatedAt: string;
+  /** AI Media columns. Empty on every other table. */
+  slug: string;
+  body: string;
+  author: string;
+  publishedDate: string;
 }
 
 function esc(s: string): string {
@@ -164,6 +172,10 @@ function normalize(
     reviewTitle: item.blogTitleEn || "",
     sponsored: Boolean(item.sponsored),
     updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : "",
+    slug: item.slug || "",
+    body: item.bodyEn || "",
+    author: item.author || "",
+    publishedDate: item.publishedDate || "",
   };
 }
 
@@ -190,32 +202,64 @@ function reviewHtml(title: string, body: string): string {
   return `<h2>Our review</h2>${title ? `<h3>${esc(title)}</h3>` : ""}${paras}`;
 }
 
-async function collect(): Promise<Entry[]> {
-  const groups: Entry[][] = [];
-  const [aiTools, llms, repos, viral] = await Promise.all([
-    fetchAllTools().catch(() => []),
-    fetchLlmModels().catch(() => []),
-    fetchGithubRepos().catch(() => []),
-    fetchWeeklyViralGithubRepos().catch(() => []),
-  ]);
-  groups.push(aiTools.map(t => normalize(t, "tools", "AI Tools")));
-  groups.push(llms.map(t => normalize(t, "llms", "LLMs")));
-  groups.push(repos.map(t => normalize(t, "github", "GitHub Repos")));
-  groups.push(
-    viral.map(t => normalize(t, "weeklyViralGithub", "GitHub Repos"))
-  );
+type SourceJob = {
+  key: string;
+  label: string;
+  load: () => Promise<unknown[]>;
+};
 
-  // Generic tables one at a time — gentle on Teable's rate limit.
-  for (const table of GENERIC_TABLES) {
-    try {
-      const rows = await fetchGenericTools(table.key);
-      groups.push(rows.map(t => normalize(t, table.key, table.label)));
-    } catch {
-      // skip a table that fails; keep the rest
-    }
+/**
+ * Same catalogue the build walks. Lifetime deals are intentionally absent —
+ * that tab is hidden and must not enter the sitemap. Quarantine and unpublished
+ * AI Media drafts are dropped inside the fetchers, not here.
+ */
+const SOURCES: SourceJob[] = [
+  { key: "tools", label: "AI Tools", load: fetchAllTools },
+  { key: "llms", label: "LLMs", load: fetchLlmModels },
+  { key: "github", label: "GitHub Repos", load: fetchGithubRepos },
+  {
+    key: "weeklyViralGithub",
+    label: "GitHub Repos",
+    load: fetchWeeklyViralGithubRepos,
+  },
+  ...GENERIC_TABLES.map(table => ({
+    key: table.key,
+    label: table.label,
+    load: () => fetchGenericTools(table.key),
+  })),
+];
+
+export const SEO_SOURCE_KEYS: readonly string[] = SOURCES.map(
+  source => source.key
+);
+
+async function loadSource(source: SourceJob): Promise<Entry[]> {
+  try {
+    const rows = await source.load();
+    return rows
+      .map(row => normalize(row, source.key, source.label))
+      .filter(entry => entry.name && entry.id);
+  } catch {
+    return [];
   }
+}
 
-  return groups.flat().filter(e => e.name && e.id);
+/** One table. Unknown keys are empty so a bad URL cannot wander the catalogue. */
+export async function collectSource(key: string): Promise<Entry[]> {
+  const source = SOURCES.find(item => item.key === key);
+  if (!source) return [];
+  return loadSource(source);
+}
+
+async function collect(): Promise<Entry[]> {
+  // The first four tables are independent. The generic ones run one at a time
+  // so a cold build does not burst Teable's rate limit.
+  const head = await Promise.all(SOURCES.slice(0, 4).map(loadSource));
+  const tail: Entry[][] = [];
+  for (const source of SOURCES.slice(4)) {
+    tail.push(await loadSource(source));
+  }
+  return [...head.flat(), ...tail.flat()];
 }
 
 /* ------------------------------ shared chrome ------------------------------ */
@@ -263,111 +307,15 @@ ${opts.head ?? ""}<style>${STATIC_CSS}</style>
 ${opts.body}
 <footer>
 <p class="note">Affiliate links may be added to some sites, which provides funding to keep this site alive.</p>
-<p><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+<p><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 </footer>
 </div>
 </body>
 </html>`;
 }
 
-/* ------------------------- canonical de-duplication ------------------------ */
-
-/**
- * The same product is often listed in more than one table — a music tool sits
- * in both "AI Tools" and "Music & Voice", and the weekly picks / viral strips
- * re-list rows that already live elsewhere. Every copy used to get a static
- * page canonicalising to itself and its own sitemap entry, so crawlers saw
- * ~180 duplicate URLs and had to pick a winner themselves (Search Console
- * reports these as "duplicate without user-selected canonical"). Now one copy
- * is the canonical; the others point at it and stay out of the sitemap.
- */
-
-/** Rotating/promo surfaces: still real pages, but never the canonical copy. */
-const DEMOTED_TABLES = new Set([
-  "thisWeeksAiPicks",
-  "weeklyViralGithub",
-  "sumateTopRecommendations",
-  "ltds",
-]);
-
-/** Tie-break order when a listing sits in several evergreen tables. */
-const CANONICAL_RANK = [
-  "tools", "llms", "github", "videoImage", "musicVoice", "chatbots",
-  "freeApis", "freeLlmIde", "vibeCoding", "designerTools", "aiInfra",
-  "hardware", "testingTools", "aiSecurity", "businessProductivity",
-  "mcpProviders", "vpsCloud", "auSeoTools", "aiMedia", "aiInfluencers",
-  "aiSites", "aiDiscord",
-];
-
-/**
- * Identity of a listing: its outbound URL (host + path, normalised), because
- * two rows for the same product point at the same site. Falls back to the
- * name. Empty means "cannot be matched" — such a row is always its own
- * canonical, which is the safe direction to fail in.
- */
-function identityKey(e: Entry): string {
-  const raw = safeUrl(e.url);
-  if (raw) {
-    try {
-      const u = new URL(raw);
-      const host = u.hostname.replace(/^www\./, "").toLowerCase();
-      return `u:${host}${u.pathname.replace(/\/+$/, "").toLowerCase()}`;
-    } catch {
-      /* unparseable — fall through to the name */
-    }
-  }
-  const n = e.name.trim().toLowerCase();
-  return n ? `n:${n}` : "";
-}
-
-function toolPath(e: Entry): string {
-  return `/tool/${safeSegment(e.tableKey)}/${safeSegment(e.id)}`;
-}
-
-/**
- * Which copy wins. Structural signals first — a demoted surface never wins,
- * then a fixed table order, then the record id — so a canonical does not flip
- * between builds when someone edits a description. "Has a review" is the one
- * content signal, kept as a coarse boolean for the same reason.
- */
-function betterCanonical(a: Entry, b: Entry): number {
-  const demoted = (e: Entry) => (DEMOTED_TABLES.has(e.tableKey) ? 1 : 0);
-  if (demoted(a) !== demoted(b)) return demoted(a) - demoted(b);
-  const unreviewed = (e: Entry) =>
-    cleanVerdict(e.verdict) || splitReviewItems(e.pros).length ? 0 : 1;
-  if (unreviewed(a) !== unreviewed(b)) return unreviewed(a) - unreviewed(b);
-  const rank = (e: Entry) => {
-    const i = CANONICAL_RANK.indexOf(e.tableKey);
-    return i === -1 ? CANONICAL_RANK.length : i;
-  };
-  if (rank(a) !== rank(b)) return rank(a) - rank(b);
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-
-/**
- * "<table>/<id>" -> the canonical path that copy must point at. Only the
- * losing copies appear; a listing with no duplicate is absent and keeps its
- * own path.
- */
-function canonicalMap(entries: Entry[]): Map<string, string> {
-  const groups = new Map<string, Entry[]>();
-  for (const e of entries) {
-    const key = identityKey(e);
-    if (!key) continue;
-    const g = groups.get(key);
-    if (g) g.push(e);
-    else groups.set(key, [e]);
-  }
-  const out = new Map<string, string>();
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const winner = [...group].sort(betterCanonical)[0];
-    for (const e of group) {
-      if (e !== winner) out.set(`${e.tableKey}/${e.id}`, toolPath(winner));
-    }
-  }
-  return out;
-}
+/* Canonical de-duplication lives in shared/canonicalListing.ts so the sitemap
+ * and its tests use one definition: same homepage AND same name. */
 
 /* ------------------------------- tool pages -------------------------------- */
 
@@ -441,6 +389,14 @@ function ldScripts(blocks: unknown[]): string {
   return blocks.map(block => ldScript(block)).join("");
 }
 
+export function categoryPathMap(entries: Entry[]): Map<string, string> {
+  return new Map(
+    directoryPagesFor(entries)
+      .filter(page => page.kind === "category")
+      .map(page => [page.label, page.path])
+  );
+}
+
 function toolPageHtml(
   e: Entry,
   canonicalOverride?: string,
@@ -452,7 +408,7 @@ function toolPageHtml(
   const title = `${e.name} — aisumate`;
   const metaDesc =
     cleanReviewText(e.desc) ||
-    `${e.name} on aisumate, the human-curated AI tools directory.`;
+    `${e.name} on aisumate, the AI tools directory.`;
   // A duplicate listing points at the copy that owns the content; og:url
   // follows the canonical so shares consolidate on the same URL too.
   const canonicalPath = canonicalOverride ?? toolPath(e);
@@ -482,7 +438,8 @@ function toolPageHtml(
   // aggregateRating. It is a market-position scale (1 = Indie, 5 = Market Leader).
   const pros = splitReviewItems(e.pros);
   const cons = splitReviewItems(e.cons);
-  const categoryPath = e.category ? categoryPaths?.get(e.category) : undefined;
+  const paths = categoryPaths;
+  const categoryPath = e.category ? paths?.get(e.category) : undefined;
   const crumbs: Crumb[] = [{ name: "aisumate", path: "/" }];
   if (e.category && categoryPath) crumbs.push({ name: e.category, path: categoryPath });
   crumbs.push({ name: e.name, path: canonicalPath });
@@ -578,25 +535,24 @@ interface BlogEntry {
  * crawler before — normalize() only carries the summary — so search engines
  * saw a 40-word teaser of a 12,000-word article. These twins carry the text.
  */
-async function collectBlog(): Promise<BlogEntry[]> {
-  let rows: Awaited<ReturnType<typeof fetchGenericTools>> = [];
-  try {
-    rows = await fetchGenericTools("aiMedia");
-  } catch {
-    return [];
-  }
-  return rows
-    .filter(r => String(r.bodyEn ?? "").trim())
-    .map(r => ({
-      slug: blogSlug(r.slug, r.id),
-      name: r.name,
-      desc: r.descriptionEn || "",
-      body: String(r.bodyEn ?? ""),
-      author: r.author || "",
-      category: r.category || "",
-      publishedDate: r.publishedDate || "",
-      iconUrl: r.iconUrl || "",
+/** Long-form AI Media posts. A row with no body is a listing, not a post. */
+export function blogEntries(entries: Entry[]): BlogEntry[] {
+  return entries
+    .filter(entry => entry.tableKey === "aiMedia" && entry.body.trim())
+    .map(entry => ({
+      slug: blogSlug(entry.slug, entry.id),
+      name: entry.name,
+      desc: entry.desc,
+      body: entry.body,
+      author: entry.author,
+      category: entry.category,
+      publishedDate: entry.publishedDate,
+      iconUrl: entry.iconUrl,
     }));
+}
+
+async function collectBlog(): Promise<BlogEntry[]> {
+  return blogEntries(await collectSource("aiMedia"));
 }
 
 function blogPageHtml(e: BlogEntry): string {
@@ -709,6 +665,36 @@ function legalHtml(doc: LegalDoc, canonicalPath: string): string {
   });
 }
 
+function infoHtml(doc: InfoDoc, canonicalPath: string): string {
+  const body =
+    `<h1>${esc(doc.title)}</h1>` +
+    `<p>${linkifyEmail(esc(doc.intro))}</p>` +
+    doc.sections
+      .map(
+        s =>
+          `<h2>${esc(s.heading)}</h2>` +
+          s.paragraphs.map(p => `<p>${linkifyEmail(esc(p))}</p>`).join("")
+      )
+      .join("") +
+    (doc.links.length
+      ? `<p>${doc.links
+          .map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`)
+          .join(" · ")}</p>`
+      : "");
+  return staticShell({
+    title: `${doc.title} — aisumate`,
+    metaDesc: doc.intro,
+    canonicalPath,
+    body,
+  });
+}
+
+/** The contact address is public copy; make it a mailto in the static twin. */
+function linkifyEmail(escaped: string): string {
+  const email = "hello@aisumate.com";
+  return escaped.replaceAll(email, `<a href="mailto:${email}">${email}</a>`);
+}
+
 /* --------------------------------- catalog --------------------------------- */
 
 /** Blog posts for the crawler home page, newest first, each linked by name. */
@@ -750,7 +736,7 @@ function buildCatalogHtml(
     if (!byCat.has(cat)) byCat.set(cat, []);
     byCat.get(cat)!.push(e);
   }
-  const cats = [...byCat.keys()].sort((a, b) => a.localeCompare(b));
+  const cats = Array.from(byCat.keys()).sort((a, b) => a.localeCompare(b));
   const categoryPath = new Map(categories.map(page => [page.label, page.path]));
 
   const sections = cats
@@ -791,7 +777,7 @@ function buildCatalogHtml(
     // The name is spelled out in plain sentences on purpose: Google corrects
     // "aisumate" to an unrelated word, and text that uses the name as a name
     // is one of the signals that it is one. Keep these sentences true.
-    `<p>aisumate (aisumate.com, also written AI Sumate) is a human-curated directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
+    `<p>aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
     `<p>aisumate also publishes a weekly AI news roundup and a weekly newsletter of new tools added to the directory. Contact aisumate at hello@aisumate.com.</p>` +
     `<p class="note">Affiliate links may be added to some sites, which provides funding to keep this site alive.</p>` +
     (catNav ? `<h2>Browse by category</h2><nav class="nav" aria-label="Categories">${catNav}</nav>` : "") +
@@ -839,7 +825,7 @@ function buildLlmsTxt(
   const out: string[] = [
     "# aisumate",
     "",
-    "> aisumate (aisumate.com, also written AI Sumate) is a human-curated directory of AI tools. Each listing is rated and reviewed by aisumate in English and Spanish, with pros, cons, cost notes and a verdict.",
+    "> aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. Each listing is rated and reviewed by aisumate in English and Spanish, with pros, cons, cost notes and a verdict.",
     "",
     "The site name is \"aisumate\". It is not related to similarly spelled products.",
     "",
@@ -847,6 +833,8 @@ function buildLlmsTxt(
     "",
     `- [Directory](${SITE_URL}/): every tool, grouped by category`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): the URL of every tool page and blog post`,
+    `- [About](${SITE_URL}/about)`,
+    `- [Contact](${SITE_URL}/contact)`,
     `- [Privacy policy](${SITE_URL}/privacy)`,
     `- [Terms of use](${SITE_URL}/terms)`,
   ];
@@ -888,7 +876,9 @@ function buildLlmsTxt(
       counts.set(cat, (counts.get(cat) ?? 0) + 1);
     }
     out.push("", "## Categories", "");
-    for (const [cat, n] of [...counts].sort((a, b) => b[1] - a[1])) {
+    for (const [cat, n] of Array.from(counts.entries()).sort(
+      (a, b) => b[1] - a[1]
+    )) {
       out.push(`- ${line(cat)}: ${n} listing${n === 1 ? "" : "s"}`);
     }
   }
@@ -919,8 +909,8 @@ function roundedCount(count: number): string {
 function buildJsonLd(count: number): string {
   const description =
     count > 0
-      ? `Discover ${roundedCount(count)} human-curated AI productivity tools, rated and reviewed in English and Spanish.`
-      : "Discover human-curated AI productivity tools, rated and reviewed in English and Spanish.";
+      ? `Discover ${roundedCount(count)} AI productivity tools, rated and reviewed in English and Spanish.`
+      : "Discover AI productivity tools, rated and reviewed in English and Spanish.";
   const data = [
     {
       "@context": "https://schema.org",
@@ -943,7 +933,7 @@ function buildJsonLd(count: number): string {
       logo: `${SITE_URL}/aisumate-logo-192.png`,
       email: "hello@aisumate.com",
       description:
-        "aisumate is a human-curated directory of AI tools, rated and reviewed in English and Spanish.",
+        "aisumate is a directory of AI tools, rated and reviewed in English and Spanish.",
     },
   ];
   return (
@@ -1026,11 +1016,17 @@ function writeDirectoryPages(pages: DirectoryPageModel[]): number {
 
 /* --------------------------------- sitemap --------------------------------- */
 
+function directoryPagesFor(entries: Entry[]): DirectoryPageModel[] {
+  if (!entries.length) return [];
+  const built = buildDirectoryPages(entries.map(toDirectoryListing));
+  return [...built.categories, ...built.best];
+}
+
 function buildSitemap(
   entries: Entry[],
   posts: BlogEntry[],
   canonicals: Map<string, string>,
-  pages: DirectoryPageModel[]
+  pages: DirectoryPageModel[] = directoryPagesFor(entries)
 ): string {
   const toolDates = entries.map(entry => sitemapDate(entry.updatedAt));
   const postDates = posts.map(post => sitemapDate(post.publishedDate));
@@ -1038,6 +1034,8 @@ function buildSitemap(
   const assembled = assembleSitemap({
     homeLastmod: latestSitemapDate([...toolDates, ...postDates, ...pageDates]),
     legal: [
+      { loc: `${SITE_URL}/about` },
+      { loc: `${SITE_URL}/contact` },
       { loc: `${SITE_URL}/privacy`, lastmod: sitemapDate(PRIVACY.en.updated) },
       { loc: `${SITE_URL}/terms`, lastmod: sitemapDate(TERMS.en.updated) },
     ],
@@ -1092,6 +1090,31 @@ function writeManifest(
 
 /* ----------------------------------- main ---------------------------------- */
 
+/**
+ * Bot homepage: the built app shell plus the visible catalogue. The shell keeps
+ * the asset URLs from this deploy; the catalogue is the part that goes stale.
+ */
+export function renderBotHome(shell: string, entries: Entry[]): string {
+  const jsonld = buildJsonLd(entries.length);
+  let html = strip(shell, LD_START, LD_END);
+  html = strip(html, START, END);
+  if (!html.includes("</head>") || !html.includes('<div id="root">')) {
+    throw new Error("seo shell is missing </head> or #root");
+  }
+  html = html.replace("</head>", `${jsonld}</head>`);
+  if (!entries.length) return html;
+  const posts = blogEntries(entries);
+  const pages = directoryPagesFor(entries);
+  const catalog = buildCatalogHtml(
+    entries,
+    roundedCount(entries.length),
+    posts,
+    pages.filter(page => page.kind === "category"),
+    pages.filter(page => page.kind === "best")
+  );
+  return html.replace('<div id="root">', `${catalog}<div id="root">`);
+}
+
 /** Remove any previously-injected block so re-runs stay idempotent. */
 function strip(html: string, start: string, end: string): string {
   const re = new RegExp(`${start}[\\s\\S]*?${end}`, "g");
@@ -1120,6 +1143,16 @@ async function main() {
   writeFileSync(
     path.join(OUT, "terms.html"),
     legalHtml(TERMS.en, "/terms"),
+    "utf8"
+  );
+  writeFileSync(
+    path.join(OUT, "about.html"),
+    infoHtml(ABOUT.en, "/about"),
+    "utf8"
+  );
+  writeFileSync(
+    path.join(OUT, "contact.html"),
+    infoHtml(CONTACT.en, "/contact"),
     "utf8"
   );
 
@@ -1161,6 +1194,11 @@ async function main() {
       )
     : humanHtml;
   writeFileSync(APP_HTML, humanDocument, "utf8");
+  writeFileSync(
+    path.resolve(process.cwd(), "api/app-shell.html"),
+    humanDocument,
+    "utf8"
+  );
 
   // seo.html — the same catalogue, visible, for crawlers.
   const botHtml = catalog
@@ -1178,32 +1216,55 @@ async function main() {
   const directoryCount = writeDirectoryPages(directoryPages);
   let toolPages = 0;
   const canonicals = canonicalMap(entries);
-  if (entries.length) {
-    toolPages = writeToolPages(entries, canonicals, categoryPaths);
-    writeFileSync(
-      path.join(OUT, "sitemap.xml"),
-      buildSitemap(entries, posts, canonicals, directoryPages),
-      "utf8"
-    );
-  }
-  writeManifest(entries, posts, directoryPages, entries.length > 0);
-
-  if (existsSync(INDEX_HTML)) rmSync(INDEX_HTML);
-
-  const sitemapCount = entries.length
+  const sitemapUrls = entries.length
     ? entries.length -
       canonicals.size +
       posts.length +
       directoryPages.length +
-      3
-    : "(kept static)";
+      5
+    : 0;
+  if (entries.length) {
+    toolPages = writeToolPages(entries, canonicals, categoryPaths);
+    // Generate once so a broken sitemap fails the build. The file itself is
+    // deleted below: a /sitemap.xml on disk is served before rewrites and
+    // would freeze the live route until the next deploy.
+    const xml = buildSitemap(entries, posts, canonicals, directoryPages);
+    if (!xml.includes(`${SITE_URL}/</loc>`)) {
+      throw new Error("[prerender] sitemap generator returned no home URL");
+    }
+  }
+  writeManifest(entries, posts, directoryPages, entries.length > 0);
+  const sitemapFile = path.join(OUT, "sitemap.xml");
+  if (existsSync(sitemapFile)) rmSync(sitemapFile);
+  // Home, tool, and blog crawler HTML is served live. Category pages stay
+  // as directory-static files because those routes are still rewritten there.
+  rmSync(path.join(OUT, "seo.html"), { force: true });
+  rmSync(path.join(OUT, "tools-static"), { recursive: true, force: true });
+  rmSync(path.join(OUT, "blog-static"), { recursive: true, force: true });
+
+  if (existsSync(INDEX_HTML)) rmSync(INDEX_HTML);
+
   console.log(
-    `[prerender] app.html ${kb(humanDocument)} KB · seo.html ${kb(botHtml)} KB · ` +
-      `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate) · ` +
-      `${blogPages} blog pages · ${directoryCount} directory pages · ` +
-      `sitemap ${sitemapCount} URLs · ` +
-      `privacy/terms static · removed index.html.`
+    `[prerender] app.html ${kb(humanDocument)} KB · ` +
+      `catalogue HTML ${kb(botHtml)} KB (not shipped) · ` +
+      `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate, not shipped) · ` +
+      `${blogPages} blog pages (not shipped) · ${directoryCount} directory pages · ` +
+      `sitemap live (${sitemapUrls ? `${sitemapUrls} URLs` : "no catalogue at build"}) · ` +
+      `about/contact/privacy/terms static · llms.txt · removed index.html.`
   );
 }
 
-main();
+export {
+  blogPageHtml,
+  buildSitemap,
+  canonicalMap,
+  toolPageHtml,
+};
+export type { BlogEntry, Entry };
+
+// Importing this module from the server must not prerender. tsx sets argv[1]
+// to this file; the bundled API entry does not end in prerender.ts.
+const prerenderArg = process.argv[1] ?? "";
+if (/(?:^|[/\\])prerender\.ts$/.test(prerenderArg)) {
+  main();
+}
