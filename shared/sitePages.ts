@@ -45,7 +45,7 @@ export const ABOUT: { en: InfoDoc; es: InfoDoc } = {
   en: {
     title: "About",
     intro:
-      "aisumate is a human-curated directory of AI tools. Discover the best AI productivity tools in one place — browse, search, and find the right tool for your workflow. Every tool is tested, rated, and reviewed in English and Spanish — updated daily to save you time and money.",
+      "aisumate is a directory of AI tools. Discover the best AI productivity tools in one place — browse, search, and find the right tool for your workflow. Each listing is rated and reviewed in English and Spanish.",
     sections: [
       {
         heading: "What aisumate is",
@@ -77,8 +77,8 @@ export const ABOUT: { en: InfoDoc; es: InfoDoc } = {
         heading: "Language, privacy, and the blog",
         paragraphs: [
           "The directory is bilingual: English and Spanish. Your language and theme choices are saved only in your own browser.",
-          "We run no analytics and set no tracking or advertising cookies — we don't collect, store or sell your personal data. Browsing aisumate does not require an account.",
-          "The blog publishes long-form comparisons and reports on the AI models and tools we test.",
+          "We set no tracking or advertising cookies and never sell personal data. We count page views in aggregate with cookieless analytics, and we hold your name and email only if you subscribe to the newsletter. Your language and theme choices are saved only in your own browser. Browsing aisumate does not require an account.",
+          "The blog publishes long-form comparisons and reports on AI models and tools.",
         ],
       },
       {
@@ -98,7 +98,7 @@ export const ABOUT: { en: InfoDoc; es: InfoDoc } = {
   es: {
     title: "Acerca de",
     intro:
-      "aisumate es un directorio de herramientas de IA curado por humanos. Descubre las mejores herramientas de productividad con IA en un solo lugar. Cada herramienta es probada, calificada y reseñada en inglés y español — actualizada a diario para ahorrarte tiempo y dinero.",
+      "aisumate es un directorio de herramientas de IA. Descubre las mejores herramientas de productividad con IA en un solo lugar. Cada ficha está calificada y reseñada en inglés y español.",
     sections: [
       {
         heading: "Qué es aisumate",
@@ -130,8 +130,8 @@ export const ABOUT: { en: InfoDoc; es: InfoDoc } = {
         heading: "Idioma, privacidad y el blog",
         paragraphs: [
           "El directorio es bilingüe: inglés y español. Tus preferencias de idioma y tema se guardan solo en tu propio navegador.",
-          "No usamos analíticas ni cookies de rastreo o publicidad, y no recopilamos, almacenamos ni vendemos tus datos personales. Navegar aisumate no requiere cuenta.",
-          "El blog publica comparaciones y reportes largos sobre los modelos y herramientas de IA que probamos.",
+          "No usamos cookies de rastreo o publicidad y nunca vendemos datos personales. Contamos las visitas de forma agregada con analíticas sin cookies, y solo guardamos tu nombre y correo si te suscribes al boletín. Tus preferencias de idioma y tema se guardan solo en tu propio navegador. Navegar aisumate no requiere cuenta.",
+          "El blog publica comparaciones y reportes largos sobre modelos y herramientas de IA.",
         ],
       },
       {

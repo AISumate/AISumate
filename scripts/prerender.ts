@@ -710,79 +710,6 @@ function buildCatalogHtml(
   );
 }
 
-/* -------------------------------- llms.txt --------------------------------- */
-
-/**
- * llms.txt — a plain-text map of the site for AI crawlers and assistants
- * (llmstxt.org format: title, summary, then link sections). Individual tool
- * pages are not listed; the sitemap carries those.
- */
-function buildLlmsTxt(entries: Entry[], posts: BlogEntry[]): string {
-  // One line, and no markdown link syntax: a title containing "](http…)["
-  // would otherwise read as a link of ours to AI crawlers that trust this file.
-  const line = (s: string) =>
-    String(s ?? "")
-      .replace(/[[\]()<>]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  const out: string[] = [
-    "# aisumate",
-    "",
-    "> aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. Each listing is rated and reviewed by aisumate in English and Spanish, with pros, cons, cost notes and a verdict.",
-    "",
-    "The site name is \"aisumate\". It is not related to similarly spelled products.",
-    "",
-    "## Main pages",
-    "",
-    `- [Directory](${SITE_URL}/): every tool, grouped by category`,
-    `- [Sitemap](${SITE_URL}/sitemap.xml): the URL of every tool page and blog post`,
-    `- [Privacy policy](${SITE_URL}/privacy)`,
-    `- [Terms of use](${SITE_URL}/terms)`,
-  ];
-
-  if (posts.length) {
-    out.push("", "## Blog", "");
-    for (const p of [...posts].sort((a, b) =>
-      b.publishedDate.localeCompare(a.publishedDate)
-    )) {
-      const desc = p.desc ? `: ${line(metaDescription(p.desc, 200))}` : "";
-      out.push(`- [${line(p.name)}](${SITE_URL}/blog/${p.slug})${desc}`);
-    }
-  }
-
-  if (entries.length) {
-    const counts = new Map<string, number>();
-    const seen = new Set<string>();
-    for (const e of entries) {
-      const k = e.name.toLowerCase().trim();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      const cat = e.category || "Other";
-      counts.set(cat, (counts.get(cat) ?? 0) + 1);
-    }
-    out.push("", "## Categories", "");
-    for (const [cat, n] of [...counts].sort((a, b) => b[1] - a[1])) {
-      out.push(`- ${line(cat)}: ${n} listing${n === 1 ? "" : "s"}`);
-    }
-  }
-
-  out.push(
-    "",
-    "## How to read the listings",
-    "",
-    "- Ratings run from 1 (Indie) to 5 (Market Leader). They describe market position and are editorial opinions, not quality scores.",
-    "- Pros, cons, cost notes and verdicts are opinions based on research at the time of review. Verify pricing on the tool's own site.",
-    "- Some outbound links may be affiliate links, and sponsored listings are marked \"Sponsored\". Neither changes a rating or review.",
-    "- Tool pages live at /tool/{table}/{id}; blog posts at /blog/{slug}.",
-    "",
-    "## Contact",
-    "",
-    "- hello@aisumate.com",
-    ""
-  );
-  return out.join("\n");
-}
-
 /* --------------------------------- jsonld ---------------------------------- */
 
 function roundedCount(count: number): string {
@@ -931,21 +858,20 @@ async function main() {
   writeFileSync(SEO_HTML, botHtml, "utf8");
 
   // llms.txt — always written; it degrades to the fixed sections if Teable
-  // gave us nothing.
+  // gave us nothing. Shared builder keeps About, Contact, and the affiliate
+  // disclosure, plus the name-spelling and listing notes already on main.
   writeFileSync(
     path.join(OUT, "llms.txt"),
-    buildLlmsTxt(entries, posts),
+    buildLlmsTxt(
+      posts.map(p => ({ slug: p.slug, name: p.name, desc: p.desc })),
+      entries
+    ),
     "utf8"
   );
 
   // Per-tool + per-post static pages, and the full sitemap (only when the
   // catalogue fetched — a Teable outage must not blank an existing sitemap).
   const blogPages = writeBlogPages(posts);
-  writeFileSync(
-    path.join(OUT, "llms.txt"),
-    buildLlmsTxt(posts.map(p => ({ slug: p.slug, name: p.name }))),
-    "utf8"
-  );
   let toolPages = 0;
   const canonicals = canonicalMap(entries);
   if (entries.length) {
