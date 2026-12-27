@@ -94,8 +94,7 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
     item.providerType ||
     item.topic ||
     item.platform ||
-    item.owner ||
-    "";
+    (table === "github" || table === "weeklyViralGithub" ? "GitHub Repos" : "");
   const url = item.url || item.repoUrl || item.dealUrl || item.website || "";
   const visitUrl =
     item.isAffiliate && item.affiliateUrl ? item.affiliateUrl : url;
