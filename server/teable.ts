@@ -458,7 +458,9 @@ async function fetchAllRecords(tableId: string): Promise<TeableRecord[]> {
   }
 
   const allRecords: TeableRecord[] = [];
-  const pageSize = 1000;
+  // Teable caps personal access tokens at 100 records per request and answers
+  // 400 above that, which emptied every list on the site (2026-12-12).
+  const pageSize = 100;
   let skip = 0;
   let hasMore = true;
 

@@ -94,6 +94,27 @@ function esc(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * A JSON-LD script block. The values come from Teable, so every less-than sign
+ * is written as its < escape: a closing script tag inside a tool name or
+ * verdict can then never end the block early. JSON.stringify drops undefined
+ * fields.
+ */
+function ldScript(data: unknown): string {
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
+const PUBLISHER = {
+  "@type": "Organization",
+  name: "aisumate",
+  url: `${SITE_URL}/`,
+  logo: {
+    "@type": "ImageObject",
+    url: `${SITE_URL}/aisumate-logo-192.png`,
+  },
+};
+
 /** Only allow http(s) links through — never javascript:/data: etc. */
 function safeUrl(u: string): string {
   const t = String(u ?? "").trim();
@@ -284,6 +305,18 @@ function toolImage(e: Entry): { shot: string; ogImage: string } {
   return { shot, ogImage: shot || safeImgUrl(e.iconUrl) };
 }
 
+/** schema.org type for a listing, by table. Anything not named is software. */
+const LD_ITEM_TYPE: Record<string, string> = {
+  github: "SoftwareSourceCode",
+  weeklyViralGithub: "SoftwareSourceCode",
+  hardware: "Product",
+  vpsCloud: "Service",
+  aiInfluencers: "Thing",
+  aiSites: "Thing",
+  aiDiscord: "Thing",
+  aiMedia: "Thing",
+};
+
 function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const href = safeUrl(e.url);
   const stars = e.rating > 0 ? `★ ${e.rating}/5 · ` : "";
@@ -291,7 +324,7 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const title = `${e.name} — aisumate`;
   const metaDesc =
     cleanReviewText(e.desc) ||
-    `${e.name} on aisumate, the human-curated AI tools directory.`;
+    `${e.name} on aisumate, the AI tools directory.`;
   // A duplicate listing points at the copy that owns the content; og:url
   // follows the canonical so shares consolidate on the same URL too.
   const canonicalPath = canonicalOverride ?? toolPath(e);
@@ -315,6 +348,63 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const cleanedVerdict = cleanVerdict(e.verdict);
   const costParts = splitReviewItems(e.cost);
 
+  // Structured data: what the page is about, plus our review when there is one.
+  // The rating is emitted as reviewRating so search results can show stars
+  // (Duncan's call, 2026-12-12). Note it is a market-position scale
+  // (1 = Indie, 5 = Market Leader), which search engines display as plain
+  // stars. The same figure is printed on the page ("★ n/5"), as Google requires.
+  const hasRating = e.rating >= 1 && e.rating <= 5;
+  const pros = splitReviewItems(e.pros);
+  const cons = splitReviewItems(e.cons);
+  const noteList = (items: string[]) =>
+    items.length
+      ? {
+          "@type": "ItemList",
+          itemListElement: items.map((name, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name,
+          })),
+        }
+      : undefined;
+  const subject = {
+    "@type": LD_ITEM_TYPE[e.tableKey] ?? "SoftwareApplication",
+    name: e.name,
+    description: cleanDesc || undefined,
+    url: href || undefined,
+  };
+  const pageUrl = `${SITE_URL}${canonicalPath}`;
+  const ld = ldScript({
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: title,
+    url: pageUrl,
+    description: metaDescription(metaDesc),
+    inLanguage: "en",
+    isPartOf: { "@type": "WebSite", name: "aisumate", url: `${SITE_URL}/` },
+    about: subject,
+    mainEntity:
+      cleanedVerdict || pros.length || cons.length || hasRating
+        ? {
+            "@type": "Review",
+            itemReviewed: subject,
+            author: PUBLISHER,
+            publisher: PUBLISHER,
+            reviewRating: hasRating
+              ? {
+                  "@type": "Rating",
+                  ratingValue: e.rating,
+                  bestRating: 5,
+                  worstRating: 1,
+                }
+              : undefined,
+            reviewBody: cleanedVerdict || undefined,
+            positiveNotes: noteList(pros),
+            negativeNotes: noteList(cons),
+          }
+        : subject,
+  });
+
   const body =
     `<h1>${esc(e.name)}</h1>` +
     `<p class="meta">${stars}${e.category ? `<span class="pill">${esc(e.category)}</span>` : ""}${e.sponsored ? `<span class="pill">Sponsored</span>` : ""}</p>` +
@@ -337,7 +427,13 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
       ? `<a class="visit" href="${esc(href)}" rel="sponsored nofollow noopener noreferrer">Visit ${esc(e.name)}</a>`
       : "");
 
-  return staticShell({ title, metaDesc, canonicalPath, body, head });
+  return staticShell({
+    title,
+    metaDesc,
+    canonicalPath,
+    body,
+    head: head + ld + "\n",
+  });
 }
 
 function writeToolPages(
@@ -421,6 +517,24 @@ function blogPageHtml(e: BlogEntry): string {
     `<meta name="twitter:card" content="summary_large_image" />` +
     `<meta name="twitter:title" content="${esc(title)}" />` +
     `<meta name="twitter:description" content="${esc(metaDescription(metaDesc))}" />` +
+    "\n" +
+    ldScript({
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: e.name.slice(0, 110),
+      description: metaDescription(metaDesc),
+      url: `${SITE_URL}${canonicalPath}`,
+      mainEntityOfPage: `${SITE_URL}${canonicalPath}`,
+      // Only a well-formed date; a malformed one would invalidate the block.
+      datePublished: /^\d{4}-\d{2}-\d{2}/.test(e.publishedDate)
+        ? e.publishedDate
+        : undefined,
+      inLanguage: "en",
+      image: ogImage || `${SITE_URL}/aisumate-logo-192.png`,
+      articleSection: e.category || undefined,
+      author: { "@type": "Organization", name: e.author || "aisumate" },
+      publisher: PUBLISHER,
+    }) +
     "\n";
 
   // Markdown in, plain paragraphs out — same reasoning as reviewHtml().
@@ -526,7 +640,27 @@ function linkifyEmail(escaped: string): string {
 
 /* --------------------------------- catalog --------------------------------- */
 
-function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
+/** Blog posts for the crawler home page, newest first, each linked by name. */
+function blogLinksHtml(posts: BlogEntry[]): string {
+  if (!posts.length) return "";
+  const items = [...posts]
+    .sort((a, b) => b.publishedDate.localeCompare(a.publishedDate))
+    .map(p => {
+      const desc = p.desc ? ` — ${esc(metaDescription(p.desc, 160))}` : "";
+      const date = p.publishedDate
+        ? ` <time datetime="${esc(p.publishedDate.slice(0, 10))}">${esc(p.publishedDate.slice(0, 10))}</time>`
+        : "";
+      return `<li><a href="/blog/${esc(p.slug)}"><strong>${esc(p.name)}</strong></a>${date}${desc}</li>`;
+    })
+    .join("");
+  return `<section><h2>From the aisumate blog</h2><ul>${items}</ul></section>`;
+}
+
+function buildCatalogHtml(
+  entries: Entry[],
+  roundedTotal: string,
+  posts: BlogEntry[]
+): string {
   // Dedupe by name for DISPLAY (a tool can live in several tables) — the kept
   // entry's internal page is the link target. Tool pages exist for every entry.
   const seen = new Set<string>();
@@ -563,11 +697,90 @@ function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
     `${START}` +
     `<div id="seo" hidden>` +
     `<h1>aisumate — AI Productivity Tools Directory</h1>` +
-    `<p>Browse ${roundedTotal} human-curated AI tools, rated and reviewed in English and Spanish.</p>` +
+    // The name is spelled out in plain sentences on purpose: Google corrects
+    // "aisumate" to an unrelated word, and text that uses the name as a name
+    // is one of the signals that it is one. Keep these sentences true.
+    `<p>aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
+    `<p>aisumate also publishes a weekly AI news roundup and a weekly newsletter of new tools added to the directory. Contact aisumate at hello@aisumate.com.</p>` +
+    blogLinksHtml(posts) +
+    `<h2>The aisumate directory, by category</h2>` +
     sections +
     `</div>` +
     `${END}`
   );
+}
+
+/* -------------------------------- llms.txt --------------------------------- */
+
+/**
+ * llms.txt — a plain-text map of the site for AI crawlers and assistants
+ * (llmstxt.org format: title, summary, then link sections). Individual tool
+ * pages are not listed; the sitemap carries those.
+ */
+function buildLlmsTxt(entries: Entry[], posts: BlogEntry[]): string {
+  // One line, and no markdown link syntax: a title containing "](http…)["
+  // would otherwise read as a link of ours to AI crawlers that trust this file.
+  const line = (s: string) =>
+    String(s ?? "")
+      .replace(/[[\]()<>]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const out: string[] = [
+    "# aisumate",
+    "",
+    "> aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. Each listing is rated and reviewed by aisumate in English and Spanish, with pros, cons, cost notes and a verdict.",
+    "",
+    "The site name is \"aisumate\". It is not related to similarly spelled products.",
+    "",
+    "## Main pages",
+    "",
+    `- [Directory](${SITE_URL}/): every tool, grouped by category`,
+    `- [Sitemap](${SITE_URL}/sitemap.xml): the URL of every tool page and blog post`,
+    `- [Privacy policy](${SITE_URL}/privacy)`,
+    `- [Terms of use](${SITE_URL}/terms)`,
+  ];
+
+  if (posts.length) {
+    out.push("", "## Blog", "");
+    for (const p of [...posts].sort((a, b) =>
+      b.publishedDate.localeCompare(a.publishedDate)
+    )) {
+      const desc = p.desc ? `: ${line(metaDescription(p.desc, 200))}` : "";
+      out.push(`- [${line(p.name)}](${SITE_URL}/blog/${p.slug})${desc}`);
+    }
+  }
+
+  if (entries.length) {
+    const counts = new Map<string, number>();
+    const seen = new Set<string>();
+    for (const e of entries) {
+      const k = e.name.toLowerCase().trim();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const cat = e.category || "Other";
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    out.push("", "## Categories", "");
+    for (const [cat, n] of [...counts].sort((a, b) => b[1] - a[1])) {
+      out.push(`- ${line(cat)}: ${n} listing${n === 1 ? "" : "s"}`);
+    }
+  }
+
+  out.push(
+    "",
+    "## How to read the listings",
+    "",
+    "- Ratings run from 1 (Indie) to 5 (Market Leader). They describe market position and are editorial opinions, not quality scores.",
+    "- Pros, cons, cost notes and verdicts are opinions based on research at the time of review. Verify pricing on the tool's own site.",
+    "- Some outbound links may be affiliate links, and sponsored listings are marked \"Sponsored\". Neither changes a rating or review.",
+    "- Tool pages live at /tool/{table}/{id}; blog posts at /blog/{slug}.",
+    "",
+    "## Contact",
+    "",
+    "- hello@aisumate.com",
+    ""
+  );
+  return out.join("\n");
 }
 
 /* --------------------------------- jsonld ---------------------------------- */
@@ -579,14 +792,18 @@ function roundedCount(count: number): string {
 function buildJsonLd(count: number): string {
   const description =
     count > 0
-      ? `Discover ${roundedCount(count)} human-curated AI productivity tools, rated and reviewed in English and Spanish.`
-      : "Discover human-curated AI productivity tools, rated and reviewed in English and Spanish.";
+      ? `Discover ${roundedCount(count)} AI productivity tools, rated and reviewed in English and Spanish.`
+      : "Discover AI productivity tools, rated and reviewed in English and Spanish.";
   const data = [
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "aisumate",
-      alternateName: "AI Productivity Tools Directory",
+      alternateName: [
+        "AI Sumate",
+        "aisumate.com",
+        "AI Productivity Tools Directory",
+      ],
       url: `${SITE_URL}/`,
       description,
     },
@@ -594,8 +811,12 @@ function buildJsonLd(count: number): string {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: "aisumate",
+      alternateName: ["AI Sumate", "aisumate.com"],
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/aisumate-logo-192.png`,
+      email: "hello@aisumate.com",
+      description:
+        "aisumate is a directory of AI tools, rated and reviewed in English and Spanish.",
     },
   ];
   return (
@@ -697,18 +918,28 @@ async function main() {
   const humanHtml = shell.replace("</head>", `${jsonld}</head>`);
   writeFileSync(APP_HTML, humanHtml, "utf8");
 
+  // Fetched before seo.html so the crawler home page can link every post.
+  const posts = await collectBlog();
+
   // seo.html — shell + catalogue when we have it (identical to app.html if not).
   const botHtml = entries.length
     ? humanHtml.replace(
         '<div id="root">',
-        `${buildCatalogHtml(entries, roundedCount(entries.length))}<div id="root">`
+        `${buildCatalogHtml(entries, roundedCount(entries.length), posts)}<div id="root">`
       )
     : humanHtml;
   writeFileSync(SEO_HTML, botHtml, "utf8");
 
+  // llms.txt — always written; it degrades to the fixed sections if Teable
+  // gave us nothing.
+  writeFileSync(
+    path.join(OUT, "llms.txt"),
+    buildLlmsTxt(entries, posts),
+    "utf8"
+  );
+
   // Per-tool + per-post static pages, and the full sitemap (only when the
   // catalogue fetched — a Teable outage must not blank an existing sitemap).
-  const posts = await collectBlog();
   const blogPages = writeBlogPages(posts);
   writeFileSync(
     path.join(OUT, "llms.txt"),

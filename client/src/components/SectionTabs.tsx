@@ -50,7 +50,7 @@ export function SectionTabs() {
   }, [activeTab]);
 
   return (
-    <div className="flex-1">
+    <div id="directory" className="flex-1 scroll-mt-20">
       {!navHidden && (
         <GroupedCategoryNav activeTab={activeTab} onChange={setActiveTab} />
       )}
@@ -91,7 +91,7 @@ export function SectionTabs() {
           </TabsContent>
 
           <TabsContent value="github" className="mt-0 grid-pattern-bg">
-            <WeeklyViralGithubSection />
+            <WeeklyViralGithubSection limit={5} />
             <GithubReposSection />
           </TabsContent>
 

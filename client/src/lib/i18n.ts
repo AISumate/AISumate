@@ -67,6 +67,10 @@ export const translations = {
     contactLink: "Contact",
     privacyLink: "Privacy",
     termsLink: "Terms",
+    newsletterButton: "Newsletter",
+    newsletterTitle: "The aisumate weekly newsletter",
+    newsletterNote:
+      "New AI tools from the directory, once a week. The form below is provided by Formaloo and loads only when you open this window. We use your name, email and language choice only to send the newsletter, and you can unsubscribe from any email.",
     legalUpdated: "Last updated",
     backHome: "Back to the directory",
     notFoundTitle: "Page not found",
@@ -84,14 +88,14 @@ export const translations = {
       "This space is reserved for {name} — makers can add their own note, screenshots and a video here.",
     claimPage: "Claim this page",
     ourVerdict: "Our verdict",
-    verdictSignature: "— aisumate editors",
+    verdictSignature: "— aisumate",
     viewTool: "View tool",
     costVerifyNote: "Verify current pricing on the tool's site.",
-    // Deliberately precise: the site loads Google Fonts and falls back to Google's
-    // favicon service for tool logos, so a blanket "we collect nothing" would be
-    // untrue. Revisit this wording if those third-party calls are ever removed.
+    // Deliberately precise: the site runs Vercel Web Analytics (cookieless) and
+    // has a newsletter signup, so a blanket "we collect nothing" would be untrue.
+    // Keep this in step with shared/legalContent.ts.
     footerPrivacy:
-      "We run no analytics and set no tracking or advertising cookies — we don't collect, store or sell your personal data. Your language and theme choices are saved only in your own browser. Fonts and some tool logos load from Google, so your IP address is visible to them.",
+      "We set no tracking or advertising cookies and never sell personal data. We count page views in aggregate with cookieless analytics, and we hold your name and email only if you subscribe to the newsletter. Your language and theme choices are saved only in your own browser.",
     footerRatingsDisclaimer:
       "Ratings are opinions only and may be changed after further review.",
     footerAffiliateDisclaimer:
@@ -230,7 +234,7 @@ export const translations = {
     // AI Media section
     aiMediaTitle: "Blog",
     aiMediaSubtitle:
-      "Long-form comparisons and reports on the AI models and tools we test",
+      "Long-form comparisons and reports on AI models and tools",
 
     // AI Influencers section
     aiInfluencersTitle: "AI Influencers",
@@ -240,10 +244,10 @@ export const translations = {
     // Sumate Top Recommendations — English-only, hidden entirely in Spanish
     sumateTopRecommendationsTitle: "Sumate Top Recommendations",
     sumateTopRecommendationsSubtitle:
-      "Our editors' picks — the creators and channels we rate highest",
+      "The creators and channels we rate highest",
     thisWeeksAiPicksTitle: "This Week's AI Picks",
     thisWeeksAiPicksSubtitle:
-      "Our top 5 tools this week — hand-picked, tested and reviewed",
+      "Our top 5 tools this week — selected and reviewed",
 
     // AI Sites section
     aiSitesTitle: "AI Sites",
@@ -306,7 +310,7 @@ export const translations = {
     // Hand-written personal review on a tool ("Blog Post" columns in Teable)
     reviewButton: "Read our review",
     reviewSectionTitle: "Our review",
-    hasReviewTooltip: "We've written a hands-on review of this tool",
+    hasReviewTooltip: "We've written a review of this tool",
 
     // Global search
     globalSearchPlaceholder: "Search across all tools...",
@@ -322,14 +326,15 @@ export const translations = {
     heroHeadlineHighlight: "AI tool",
     heroHeadlineLine2: "Skip the noise.",
     heroDescription:
-      "Every tool is tested, rated, and reviewed in English and Spanish — updated daily to save you time and money.",
+      "We find the tools so you don't have to.",
     heroSearchPlaceholder: "Search a tool, task, or category…",
     heroTryLabel: "Try:",
     heroChipVoiceCloning: "voice cloning",
     heroChipFreeLlmApi: "free LLM API",
     heroChipImageUpscaler: "image upscaler",
-    trustCurated: "Human-curated",
-    trustBilingual: "EN / ES reviews",
+    heroBrowsePrefix: "Browse",
+    heroBrowseSuffix: "tools",
+    heroBrowseAll: "Browse the tools",
 
     // Header
     submitATool: "Submit a tool",
@@ -418,6 +423,10 @@ export const translations = {
     contactLink: "Contacto",
     privacyLink: "Privacidad",
     termsLink: "Términos",
+    newsletterButton: "Boletín",
+    newsletterTitle: "El boletín semanal de aisumate",
+    newsletterNote:
+      "Nuevas herramientas de IA del directorio, una vez por semana. El formulario lo proporciona Formaloo y solo se carga al abrir esta ventana. Usamos tu nombre, tu correo y tu idioma únicamente para enviarte el boletín, y puedes darte de baja desde cualquier correo.",
     legalUpdated: "Última actualización",
     backHome: "Volver al directorio",
     notFoundTitle: "Página no encontrada",
@@ -435,11 +444,11 @@ export const translations = {
       "Este espacio está reservado para {name} — los creadores pueden añadir aquí su propia nota, capturas y un vídeo.",
     claimPage: "Reclamar esta página",
     ourVerdict: "Nuestro veredicto",
-    verdictSignature: "— editores de aisumate",
+    verdictSignature: "— aisumate",
     viewTool: "Ver herramienta",
     costVerifyNote: "Verifica el precio actual en el sitio de la herramienta.",
     footerPrivacy:
-      "No usamos analíticas ni cookies de rastreo o publicidad, y no recopilamos, almacenamos ni vendemos tus datos personales. Tus preferencias de idioma y tema se guardan solo en tu propio navegador. Las fuentes y algunos logos de herramientas se cargan desde Google, por lo que tu dirección IP es visible para ellos.",
+      "No usamos cookies de rastreo ni de publicidad y nunca vendemos datos personales. Contamos las visitas de forma agregada con analítica sin cookies, y solo guardamos tu nombre y tu correo si te suscribes al boletín. Tus preferencias de idioma y tema se guardan solo en tu propio navegador.",
     footerRatingsDisclaimer:
       "Las calificaciones son solo opiniones y pueden cambiar tras una revisión posterior.",
     footerAffiliateDisclaimer:
@@ -585,7 +594,7 @@ export const translations = {
     // AI Media section
     aiMediaTitle: "Blog",
     aiMediaSubtitle:
-      "Comparativas e informes a fondo sobre los modelos y herramientas de IA que probamos",
+      "Comparativas e informes a fondo sobre modelos y herramientas de IA",
 
     // AI Influencers section
     aiInfluencersTitle: "IA Influencers",
@@ -595,10 +604,10 @@ export const translations = {
     // Sumate Top Recommendations — solo en inglés, se oculta por completo en español
     sumateTopRecommendationsTitle: "Sumate Top Recommendations",
     sumateTopRecommendationsSubtitle:
-      "Las selecciones de nuestros editores — los creadores y canales mejor valorados",
+      "Los creadores y canales mejor valorados",
     thisWeeksAiPicksTitle: "Selecciones IA de la Semana",
     thisWeeksAiPicksSubtitle:
-      "Nuestras 5 mejores herramientas de la semana — elegidas, probadas y reseñadas",
+      "Nuestras 5 mejores herramientas de la semana — elegidas y reseñadas",
 
     // AI Sites section
     aiSitesTitle: "Sitios IA",
@@ -662,7 +671,7 @@ export const translations = {
     // Reseña personal escrita a mano sobre una herramienta
     reviewButton: "Leer nuestra reseña",
     reviewSectionTitle: "Nuestra reseña",
-    hasReviewTooltip: "Hemos escrito una reseña práctica de esta herramienta",
+    hasReviewTooltip: "Hemos escrito una reseña de esta herramienta",
 
     // Global search
     globalSearchPlaceholder: "Buscar en todas las herramientas...",
@@ -679,14 +688,15 @@ export const translations = {
     heroHeadlineHighlight: "herramienta de IA correcta",
     heroHeadlineLine2: "Sin el ruido.",
     heroDescription:
-      "Cada herramienta es probada, calificada y reseñada en inglés y español — actualizada a diario para ahorrarte tiempo y dinero.",
+      "Encontramos las herramientas para que tú no tengas que hacerlo.",
     heroSearchPlaceholder: "Busca una herramienta, tarea o categoría…",
     heroTryLabel: "Prueba:",
     heroChipVoiceCloning: "clonación de voz",
     heroChipFreeLlmApi: "API LLM gratis",
     heroChipImageUpscaler: "mejorador de imágenes",
-    trustCurated: "Curado por humanos",
-    trustBilingual: "Reseñas EN / ES",
+    heroBrowsePrefix: "Explora",
+    heroBrowseSuffix: "herramientas",
+    heroBrowseAll: "Explora las herramientas",
 
     // Header
     submitATool: "Enviar una herramienta",

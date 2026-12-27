@@ -7,7 +7,6 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { ToolCard } from "./ToolCard";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { FilterBar } from "./FilterBar";
-import { ThisWeeksAiPicksSection } from "./ThisWeeksAiPicksSection";
 import { LoadMoreButton } from "./LoadMoreButton";
 
 export function ToolGrid() {
@@ -119,9 +118,6 @@ export function ToolGrid() {
               resultCount={total}
               onReset={handleReset}
             />
-
-            {/* Curated top-5 strip, between the search bar and the main grid. */}
-            <ThisWeeksAiPicksSection />
 
             {tools.length > 0 ? (
               <>

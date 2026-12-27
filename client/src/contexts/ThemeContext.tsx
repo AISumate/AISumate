@@ -10,6 +10,11 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+// "theme-v2", not "theme": the old key was written on every page load, so
+// every past visitor has "light" saved without ever choosing it. A new key
+// lets the dark default reach them; a choice made from here on is remembered.
+const STORAGE_KEY = "theme-v2";
+
 interface ThemeProviderProps {
   children: React.ReactNode;
   defaultTheme?: Theme;
@@ -23,7 +28,7 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (switchable) {
-      const stored = localStorage.getItem("theme");
+      const stored = localStorage.getItem(STORAGE_KEY);
       return (stored as Theme) || defaultTheme;
     }
     return defaultTheme;
@@ -38,7 +43,7 @@ export function ThemeProvider({
     }
 
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      localStorage.setItem(STORAGE_KEY, theme);
     }
   }, [theme, switchable]);
 
