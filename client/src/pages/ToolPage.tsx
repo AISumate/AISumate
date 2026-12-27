@@ -63,6 +63,7 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
   const related = (query.data?.related ?? []) as AnyListing[];
 
   const name = item ? item.name || item.title || "" : "";
+  const [copied, setCopied] = useState(false);
   useDocumentMeta({
     title: name ? `${name} — aisumate` : undefined,
     canonicalPath: source ? `/tool/${table}/${id}` : undefined,
@@ -99,7 +100,6 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
   const visitUrl =
     item.isAffiliate && item.affiliateUrl ? item.affiliateUrl : url;
   const categoryPath = category ? `/category/${categorySlug(category)}` : "";
-  const [copied, setCopied] = useState(false);
   const copyPageLink = async () => {
     try {
       await navigator.clipboard.writeText(
