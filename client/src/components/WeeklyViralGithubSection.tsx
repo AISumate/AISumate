@@ -70,13 +70,23 @@ export function WeeklyViralGithubSection({
 
   const all = (query.data?.pages.flatMap(page => page.repos) ??
     []) as WeeklyViralRepo[];
-  const repos = limit ? all.slice(0, limit) : all;
+  // The table can hold more than one week. The label and the home strip
+  // follow the latest Week Ending in Teable, not the first ranked row.
+  const latestWeek = all.reduce(
+    (latest, repo) =>
+      repo.weekEnding && repo.weekEnding > latest ? repo.weekEnding : latest,
+    ""
+  );
+  const currentWeek = latestWeek
+    ? all.filter(repo => repo.weekEnding === latestWeek)
+    : all;
+  const repos = limit ? currentWeek.slice(0, limit) : currentWeek;
 
   // Supplementary content: while loading or if the table is empty, render
   // nothing rather than an empty box above the real GitHub Repos table.
   if (query.isLoading || repos.length === 0) return null;
 
-  const weekOf = formatWeekOf(repos[0]?.weekEnding);
+  const weekOf = formatWeekOf(latestWeek || repos[0]?.weekEnding);
 
   return (
     <section className="pt-10 pb-2">

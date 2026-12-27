@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, Bot, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, Check, Link2, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -11,10 +11,12 @@ import {
   StarRating,
   ToolIcon,
   VisitButton,
+  formatCompactNumber,
   type ReviewInfo,
 } from "@/components/toolVisuals";
 import { isLandingTable } from "@shared/simpleTables";
 import { isListingTable } from "@shared/listingTables";
+import { categorySlug } from "@shared/directoryPages";
 import { lastTab } from "@/lib/lastTab";
 import { useDocumentMeta } from "@/lib/documentMeta";
 import { ToolLanding } from "./ToolLanding";
@@ -96,9 +98,43 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
   const url = item.url || item.repoUrl || item.dealUrl || item.website || "";
   const visitUrl =
     item.isAffiliate && item.affiliateUrl ? item.affiliateUrl : url;
+  const categoryPath = category ? `/category/${categorySlug(category)}` : "";
+  const [copied, setCopied] = useState(false);
+  const copyPageLink = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/tool/${table}/${id}`
+      );
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable — quietly do nothing */
+    }
+  };
+  const showStars = typeof item.stars === "number" && item.stars > 0;
+  const showForks = typeof item.forks === "number" && item.forks > 0;
+  const showLanguage = Boolean(item.language);
 
   return (
     <article className="mx-auto max-w-2xl">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-4 text-sm text-muted-foreground"
+      >
+        <Link href="/" className="hover:text-primary">
+          {t("brandName")}
+        </Link>
+        {category && categoryPath && (
+          <>
+            <span className="px-1.5">/</span>
+            <Link href={categoryPath} className="hover:text-primary">
+              {category}
+            </Link>
+          </>
+        )}
+        <span className="px-1.5">/</span>
+        <span className="text-foreground">{name}</span>
+      </nav>
       <div className="flex items-center gap-4">
         <div
           className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-2 ring-border"
@@ -123,13 +159,28 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
             {name}
           </h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            {category && (
-              <Badge
-                variant="outline"
-                className="border-primary/30 text-primary"
-              >
-                {category}
+            {category && categoryPath && (
+              <Link href={categoryPath}>
+                <Badge
+                  variant="outline"
+                  className="border-primary/30 text-primary"
+                >
+                  {category}
+                </Badge>
+              </Link>
+            )}
+            {showStars && (
+              <Badge variant="outline">
+                {formatCompactNumber(item.stars)} {t("repoStars")}
               </Badge>
+            )}
+            {showForks && (
+              <Badge variant="outline">
+                {formatCompactNumber(item.forks)} {t("repoForks")}
+              </Badge>
+            )}
+            {showLanguage && (
+              <Badge variant="outline">{item.language}</Badge>
             )}
             {(item.rating ?? 0) > 0 && (
               <StarRating rating={item.rating} accent="var(--primary)" />
@@ -154,9 +205,57 @@ function ToolPageInner({ table, id }: { table: string; id: string }) {
         <ReviewDetails review={item} />
       </div>
 
-      {visitUrl && (
-        <div className="mt-8">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        {visitUrl && (
           <VisitButton url={visitUrl} label={t("visitToolGeneric")} />
+        )}
+        <button
+          type="button"
+          onClick={copyPageLink}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-[13px] font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5" />
+          ) : (
+            <Link2 className="h-3.5 w-3.5" />
+          )}
+          {copied ? t("linkCopied") : t("copyLink")}
+        </button>
+      </div>
+
+      {related.length > 0 && (
+        <div className="mt-10 flex flex-col gap-4">
+          <div className="text-[22px] font-extrabold text-foreground">
+            {t("relatedIn")} {category}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {related.map(r => {
+              const rDesc =
+                (language === "es"
+                  ? r.descriptionEs || r.summaryEs
+                  : r.descriptionEn || r.summaryEn) ||
+                r.description ||
+                "";
+              return (
+                <Link
+                  key={r.id}
+                  href={`/tool/${table}/${r.id}`}
+                  className="group flex flex-col gap-2 rounded-xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                >
+                  <div className="text-[15px] font-bold text-foreground">
+                    {r.name || r.title}
+                  </div>
+                  <div className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    {rDesc}
+                  </div>
+                  <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                    {t("viewTool")}
+                    <ArrowRight className="h-3 w-3" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       )}
     </article>

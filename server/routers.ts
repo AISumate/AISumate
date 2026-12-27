@@ -156,6 +156,7 @@ interface ListingDetail {
   providerNoteEs?: string;
   language?: string;
   stars?: number;
+  forks?: number;
   starsThisWeek?: number;
   whyViral?: string;
 }
@@ -809,6 +810,24 @@ export const appRouter = router({
           null;
         return { post };
       }),
+
+    /** Public blog index: every published AI Media post, newest first. */
+    blogIndex: publicProcedure.query(async () => {
+      const rows = await fetchAiMediaTools();
+      const posts = rows
+        .filter(row => String(row.bodyEn ?? "").trim())
+        .map(row => ({
+          id: row.id,
+          slug: blogSlug(row.slug, row.id),
+          name: row.name,
+          descriptionEn: row.descriptionEn || "",
+          descriptionEs: row.descriptionEs || "",
+          publishedDate: row.publishedDate || "",
+          author: row.author || "",
+        }))
+        .sort((a, b) => b.publishedDate.localeCompare(a.publishedDate));
+      return { posts };
+    }),
   }),
 });
 

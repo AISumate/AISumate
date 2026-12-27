@@ -8,6 +8,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import Home from "./pages/Home";
 import ToolPage from "./pages/ToolPage";
 import BlogPost from "./pages/BlogPost";
+import BlogIndex from "./pages/BlogIndex";
 import { DirectoryPage } from "./pages/DirectoryPage";
 import { LegalPage } from "./pages/LegalPage";
 import { InfoPage } from "./pages/InfoPage";
@@ -22,6 +23,7 @@ function Router() {
       {/* Shareable per-listing pages; crawlers get static twins (vercel.json). */}
       <Route path={"/tool/:table/:id"} component={ToolPage} />
       {/* Blog posts by slug — /tool/aiMedia/:id still resolves, for old links. */}
+      <Route path={"/blog"} component={BlogIndex} />
       <Route path={"/blog/:slug"} component={BlogPost} />
       <Route path={"/category/:slug"}>{() => <DirectoryPage kind="category" />}</Route>
       <Route path={"/best/:slug"}>{() => <DirectoryPage kind="best" />}</Route>

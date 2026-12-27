@@ -110,6 +110,7 @@ export function buildLlmsTxt(
     "",
     "## Blog",
     "",
+    `- [Blog](${link("/blog")}): Long-form comparisons and reports.`,
     blogIndex,
     blogPosts,
     "",

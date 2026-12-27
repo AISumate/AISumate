@@ -30,6 +30,7 @@ import {
   hostnameOf,
   splitReviewItems,
 } from "@shared/reviewSanitize";
+import { categorySlug } from "@shared/directoryPages";
 import { mshotsUrl } from "@shared/screenshot";
 import type { AnyListing } from "./ToolPage";
 
@@ -146,8 +147,28 @@ export function ToolLanding({
     }
   };
 
+  const categoryPath = category ? `/category/${categorySlug(category)}` : "";
+
   return (
     <article>
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-4 text-sm text-muted-foreground"
+      >
+        <Link href="/" className="hover:text-primary">
+          aisumate
+        </Link>
+        {category && categoryPath && (
+          <>
+            <span className="px-1.5">/</span>
+            <Link href={categoryPath} className="hover:text-primary">
+              {category}
+            </Link>
+          </>
+        )}
+        <span className="px-1.5">/</span>
+        <span className="text-foreground">{name}</span>
+      </nav>
       {/* Hero: identity + CTA left, screenshot card right */}
       {/* Same two-column grid as the pros/cons row below, so the image card's
           edges line up exactly with the box underneath it. */}
@@ -482,7 +503,15 @@ export function ToolLanding({
               aisumate / index
             </div>
             <div className="text-[22px] font-extrabold text-foreground">
-              {t("relatedIn")} {category}
+              {categoryPath ? (
+                <Link href={categoryPath} className="hover:text-primary">
+                  {t("relatedIn")} {category}
+                </Link>
+              ) : (
+                <>
+                  {t("relatedIn")} {category}
+                </>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

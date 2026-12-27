@@ -32,6 +32,9 @@ function entry(overrides: Partial<Entry> & Pick<Entry, "tableKey" | "id" | "name
     body: "",
     author: "",
     publishedDate: "",
+    stars: 0,
+    forks: 0,
+    language: "",
     ...overrides,
   };
 }

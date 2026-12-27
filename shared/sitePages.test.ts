@@ -63,6 +63,7 @@ describe("llms.txt", () => {
     expect(txt).toContain("https://www.aisumate.com/");
     expect(txt).toContain("https://www.aisumate.com/#tools");
     expect(txt).toContain("https://www.aisumate.com/#aiMedia");
+    expect(txt).toContain("https://www.aisumate.com/blog");
     expect(txt).toContain("https://www.aisumate.com/blog/aisumate-is-live");
     expect(txt).toContain("https://www.aisumate.com/about");
     expect(txt).toContain("https://www.aisumate.com/contact");

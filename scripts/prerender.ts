@@ -109,6 +109,9 @@ interface Entry extends CanonicalListing {
   body: string;
   author: string;
   publishedDate: string;
+  stars: number;
+  forks: number;
+  language: string;
 }
 
 function esc(s: string): string {
@@ -176,6 +179,9 @@ function normalize(
     body: item.bodyEn || "",
     author: item.author || "",
     publishedDate: item.publishedDate || "",
+    stars: typeof item.stars === "number" ? item.stars : 0,
+    forks: typeof item.forks === "number" ? item.forks : 0,
+    language: item.language || "",
   };
 }
 
@@ -397,10 +403,40 @@ export function categoryPathMap(entries: Entry[]): Map<string, string> {
   );
 }
 
+export function relatedForLive(entry: Entry, entries: Entry[]): Entry[] {
+  return relatedFor(entry, entries);
+}
+
+function relatedFor(entry: Entry, entries: Entry[]): Entry[] {
+  const key = entry.category || "";
+  return entries
+    .filter(
+      row =>
+        row.id !== entry.id &&
+        row.tableKey === entry.tableKey &&
+        (key ? row.category === key : true)
+    )
+    .sort(
+      (a, b) =>
+        (b.rating || 0) - (a.rating || 0) || a.name.localeCompare(b.name)
+    )
+    .slice(0, 3);
+}
+
+function repoStatsHtml(e: Entry): string {
+  if (e.tableKey !== "github" && e.tableKey !== "weeklyViralGithub") return "";
+  const bits: string[] = [];
+  if (e.stars > 0) bits.push(`★ ${e.stars.toLocaleString("en-US")} stars`);
+  if (e.forks > 0) bits.push(`${e.forks.toLocaleString("en-US")} forks`);
+  if (e.language) bits.push(esc(e.language));
+  return bits.length ? `<p class="meta">${bits.join(" · ")}</p>` : "";
+}
+
 function toolPageHtml(
   e: Entry,
   canonicalOverride?: string,
-  categoryPaths?: Map<string, string>
+  categoryPaths?: Map<string, string>,
+  related: Entry[] = []
 ): string {
   const href = safeUrl(e.url);
   const stars = e.rating > 0 ? `★ ${e.rating}/5 · ` : "";
@@ -461,10 +497,26 @@ function toolPageHtml(
     })
   );
 
+  const relatedHtml = related.length
+    ? `<h2>Related</h2><ul>${related
+        .map(
+          row =>
+            `<li><a href="${esc(toolPath(row))}">${esc(row.name)}</a></li>`
+        )
+        .join("")}</ul>`
+    : "";
+  const categoryLink =
+    e.category && categoryPath
+      ? `<p><a href="${esc(categoryPath)}">${esc(e.category)}</a></p>`
+      : "";
+
   const body =
     crumbHtml(crumbs) +
+    `<p><a href="/">Back to the directory</a></p>` +
     `<h1>${esc(e.name)}</h1>` +
     `<p class="meta">${stars}${e.category ? `<span class="pill">${esc(e.category)}</span>` : ""}${e.sponsored ? `<span class="pill">Sponsored</span>` : ""}</p>` +
+    repoStatsHtml(e) +
+    categoryLink +
     (shot
       ? `<img class="shot" src="${esc(shot)}" alt="${esc(e.name)} homepage" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />`
       : "") +
@@ -482,7 +534,8 @@ function toolPageHtml(
     reviewHtml(e.reviewTitle, e.review) +
     (href
       ? `<a class="visit" href="${esc(href)}" rel="sponsored nofollow noopener noreferrer">Visit ${esc(e.name)}</a>`
-      : "");
+      : "") +
+    relatedHtml;
 
   return staticShell({
     title,
@@ -509,7 +562,12 @@ function writeToolPages(
     mkdirSync(dir, { recursive: true });
     writeFileSync(
       path.join(dir, `${id}.html`),
-      toolPageHtml(e, canonicals.get(`${e.tableKey}/${e.id}`), categoryPaths),
+      toolPageHtml(
+        e,
+        canonicals.get(`${e.tableKey}/${e.id}`),
+        categoryPaths,
+        relatedFor(e, entries)
+      ),
       "utf8"
     );
     written++;
@@ -624,6 +682,37 @@ function blogPageHtml(e: BlogEntry): string {
     paras;
 
   return staticShell({ title, metaDesc, canonicalPath, body, head });
+}
+
+export function blogIndexHtml(posts: BlogEntry[]): string {
+  const items = [...posts]
+    .sort((a, b) => b.publishedDate.localeCompare(a.publishedDate))
+    .map(post => {
+      const date = post.publishedDate
+        ? ` <time datetime="${esc(post.publishedDate.slice(0, 10))}">${esc(post.publishedDate.slice(0, 10))}</time>`
+        : "";
+      const desc = post.desc ? ` — ${esc(post.desc)}` : "";
+      return `<li><a href="/blog/${esc(post.slug)}"><strong>${esc(post.name)}</strong></a>${date}${desc}</li>`;
+    })
+    .join("");
+  const ld = ldScript({
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Blog — aisumate",
+    url: `${SITE_URL}/blog`,
+    isPartOf: { "@type": "WebSite", name: "aisumate", url: `${SITE_URL}/` },
+  });
+  return staticShell({
+    title: "Blog — aisumate",
+    metaDesc: "Long-form comparisons and reports on AI models and tools.",
+    canonicalPath: "/blog",
+    body:
+      `<p><a href="/">Back to the directory</a></p>` +
+      `<h1>Blog</h1>` +
+      `<p>Long-form comparisons and reports on AI models and tools.</p>` +
+      (items ? `<ul>${items}</ul>` : `<p>No posts are published yet.</p>`),
+    head: ld + "\n",
+  });
 }
 
 function writeBlogPages(posts: BlogEntry[]): number {
@@ -833,6 +922,7 @@ function buildLlmsTxt(
     "",
     `- [Directory](${SITE_URL}/): every tool, grouped by category`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): the URL of every tool page and blog post`,
+    `- [Blog](${SITE_URL}/blog): long-form comparisons and reports`,
     `- [About](${SITE_URL}/about)`,
     `- [Contact](${SITE_URL}/contact)`,
     `- [Privacy policy](${SITE_URL}/privacy)`,
@@ -1034,6 +1124,7 @@ function buildSitemap(
   const assembled = assembleSitemap({
     homeLastmod: latestSitemapDate([...toolDates, ...postDates, ...pageDates]),
     legal: [
+      { loc: `${SITE_URL}/blog` },
       { loc: `${SITE_URL}/about` },
       { loc: `${SITE_URL}/contact` },
       { loc: `${SITE_URL}/privacy`, lastmod: sitemapDate(PRIVACY.en.updated) },

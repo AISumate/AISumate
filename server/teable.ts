@@ -92,6 +92,7 @@ export interface GithubRepo {
   owner: string;
   language: string;
   stars: number;
+  forks: number;
   status: string;
   rating: number;
   isNew: boolean;
@@ -109,6 +110,7 @@ export interface WeeklyViralRepo extends ReviewFields {
   owner: string;
   language: string;
   stars: number;
+  forks: number;
   starsThisWeek: number;
   weeklyRank: number;
   weekEnding: string;
@@ -773,6 +775,7 @@ export async function fetchGithubRepos(): Promise<GithubRepo[]> {
         owner: str(f, "Owner"),
         language: cleanStr(f, "Language"),
         stars: num(f, "Stars"),
+        forks: num(f, "Forks"),
         status: cleanStr(f, "Status"),
         rating: num(f, "Rating 1-5"),
         isNew: isNewRecord(record),
@@ -805,6 +808,7 @@ export async function fetchWeeklyViralGithubRepos(): Promise<
         owner: str(f, "Owner"),
         language: cleanStr(f, "Language"),
         stars: num(f, "Stars"),
+        forks: num(f, "Forks"),
         starsThisWeek: num(f, "Stars This Week"),
         weeklyRank: num(f, "Weekly Rank"),
         weekEnding: normalizeDate(f["Week Ending"]),

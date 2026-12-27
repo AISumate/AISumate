@@ -7,11 +7,13 @@ import { getCache, invalidateByTag } from "@vercel/functions";
 import {
   SEO_SOURCE_KEYS,
   blogEntries,
+  blogIndexHtml,
   blogPageHtml,
   buildSitemap,
   canonicalMap,
   categoryPathMap,
   collectSource,
+  relatedForLive,
   renderBotHome,
   toolPageHtml,
   type BlogEntry,
@@ -449,6 +451,7 @@ function seoDispatchPath(query: Request["query"]): string | null {
   if (query.__seo === "blog" && typeof query.slug === "string") {
     return `/blog/${encodeURIComponent(query.slug)}`;
   }
+  if (query.__seo === "blogIndex") return "/blog";
   return null;
 }
 
@@ -472,6 +475,9 @@ export function registerSeoRoutes(app: Express, runtime?: SeoRuntime): void {
   const toolPaths = onVercel
     ? ["/tool/:table/:id", "/api/seo/tool/:table/:id"]
     : ["/api/seo/tool/:table/:id"];
+  const blogIndexPaths = onVercel
+    ? ["/blog", "/api/seo/blog"]
+    : ["/api/seo/blog"];
   const blogPaths = onVercel
     ? ["/blog/:slug", "/api/seo/blog/:slug"]
     : ["/api/seo/blog/:slug"];
@@ -492,6 +498,9 @@ export function registerSeoRoutes(app: Express, runtime?: SeoRuntime): void {
   });
   app.get(toolPaths, (req, res) => {
     void sendTool(seo, req, res);
+  });
+  app.get(blogIndexPaths, (_req, res) => {
+    void sendBlogIndex(seo, res);
   });
   app.get(blogPaths, (req, res) => {
     void sendBlog(seo, req, res);
@@ -558,11 +567,26 @@ async function sendTool(
         toolPageHtml(
           entry,
           canonicals.get(`${entry.tableKey}/${entry.id}`),
-          categoryPathMap(catalogue.entries)
+          categoryPathMap(catalogue.entries),
+          relatedForLive(entry, catalogue.entries)
         )
       );
   } catch (error) {
     console.error("[seo] tool page failed", error);
+    sendUnavailable(res);
+  }
+}
+
+async function sendBlogIndex(seo: SeoRuntime, res: Response): Promise<void> {
+  try {
+    const catalogue = await seo.catalogue();
+    applyFresh(res, seo.freshSeconds, catalogue);
+    res
+      .status(200)
+      .type("text/html; charset=utf-8")
+      .send(blogIndexHtml(catalogue.posts));
+  } catch (error) {
+    console.error("[seo] blog index failed", error);
     sendUnavailable(res);
   }
 }
