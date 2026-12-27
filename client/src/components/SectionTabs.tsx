@@ -11,6 +11,7 @@ import { GenericToolSection } from "./GenericToolSection";
 import { GroupedCategoryNav } from "./GroupedCategoryNav";
 import { HomeSection } from "./HomeSection";
 import { rememberTab } from "@/lib/lastTab";
+import { DIRECTORY_SECTIONS } from "@shared/directorySections";
 
 export function SectionTabs() {
   const { t } = useLanguage();
@@ -32,31 +33,7 @@ export function SectionTabs() {
   // like #thisWeeksAiPicks, or junk) would select a tab that doesn't exist
   // and render an empty page.
   useEffect(() => {
-    const VALID_TABS = new Set([
-      "home",
-      "tools",
-      "aiMedia",
-      "github",
-      "llms",
-      "videoImage",
-      "musicVoice",
-      "chatbots",
-      "freeApis",
-      "freeLlmIde",
-      "vibeCoding",
-      "designerTools",
-      "aiInfra",
-      "hardware",
-      "testingTools",
-      "aiSecurity",
-      "businessProductivity",
-      "mcpProviders",
-      "vpsCloud",
-      "aiInfluencers",
-      "aiSites",
-      "aiDiscord",
-      "auSeoTools",
-    ]);
+    const VALID_TABS = new Set(DIRECTORY_SECTIONS.map(s => s.id));
     const apply = () => {
       const h = window.location.hash.replace("#", "");
       if (h && VALID_TABS.has(h)) setActiveTab(h);
@@ -73,7 +50,7 @@ export function SectionTabs() {
   }, [activeTab]);
 
   return (
-    <div className="flex-1">
+    <div id="directory" className="flex-1 scroll-mt-20">
       {!navHidden && (
         <GroupedCategoryNav activeTab={activeTab} onChange={setActiveTab} />
       )}
@@ -114,7 +91,7 @@ export function SectionTabs() {
           </TabsContent>
 
           <TabsContent value="github" className="mt-0 grid-pattern-bg">
-            <WeeklyViralGithubSection />
+            <WeeklyViralGithubSection limit={5} />
             <GithubReposSection />
           </TabsContent>
 

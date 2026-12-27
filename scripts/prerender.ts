@@ -8,12 +8,17 @@
  *   • app.html        — the lean human shell + small JSON-LD.
  *   • seo.html        — shell + the full catalogue as text, every entry linked
  *                       to its internal /tool/<table>/<id> page (crawl graph).
+ *                       Crawlers are no longer sent here; server/seoLive.ts
+ *                       renders / for them. Humans get the SPA.
  *   • tools-static/<table>/<id>.html — a static twin of every listing's page.
  *                       Crawlers are no longer sent here; server/seoLive.ts
  *                       renders /tool/<table>/<id> for them. Humans get the SPA.
- *   • privacy.html / terms.html — static twins of the legal pages, from the
- *                       same shared/legalContent.ts the React pages render.
- *   • The sitemap is not shipped. server/seoLive.ts builds it on request.
+ *   • privacy.html / terms.html / about.html / contact.html — static twins
+ *                       of those pages, from the same shared modules the
+ *                       React pages render.
+ *   • llms.txt        — text/plain index of the real sections.
+ *   • The sitemap is not shipped. server/seoLive.ts builds it on request,
+ *                       including home, about, contact, legal, blog, and tools.
  *
  * Best-effort: if Teable is unreachable at build time it ships the shell and
  * legal pages without the catalogue, and never blocks a deploy.
@@ -39,6 +44,15 @@ import {
   fetchWeeklyViralGithubRepos,
 } from "../server/teable";
 import { PRIVACY, TERMS, type LegalDoc } from "../shared/legalContent";
+import { ABOUT, CONTACT, type InfoDoc } from "../shared/sitePages";
+import {
+  canonicalMap,
+  toolPath,
+  safeSegment,
+  type CanonicalListing,
+} from "../shared/canonicalListing";
+import { buildLlmsTxt } from "../shared/llmsTxt";
+import { SITE_URL } from "../shared/site";
 import { metaDescription } from "../shared/metaDescription";
 import { isLandingTable } from "../shared/simpleTables";
 import {
@@ -50,7 +64,6 @@ import { blogSlug } from "../shared/blogSlug";
 import { mshotsUrl } from "../shared/screenshot";
 import { proxyImg } from "../server/imgProxy";
 
-const SITE_URL = "https://www.aisumate.com";
 const OUT = path.resolve(process.cwd(), "dist/public");
 const INDEX_HTML = path.join(OUT, "index.html");
 const APP_HTML = path.join(OUT, "app.html");
@@ -60,18 +73,12 @@ const END = "<!--seo-prerender-end-->";
 const LD_START = "<!--seo-jsonld-start-->";
 const LD_END = "<!--seo-jsonld-end-->";
 
-interface Entry {
-  tableKey: string;
-  id: string;
-  name: string;
+interface Entry extends CanonicalListing {
   desc: string;
-  url: string;
   category: string;
   rating: number;
-  pros: string;
   cons: string;
   cost: string;
-  verdict: string;
   /** Curated gallery from the Teable "Images" column (may be empty). */
   images: string[];
   iconUrl: string;
@@ -95,6 +102,27 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+/**
+ * A JSON-LD script block. The values come from Teable, so every less-than sign
+ * is written as its < escape: a closing script tag inside a tool name or
+ * verdict can then never end the block early. JSON.stringify drops undefined
+ * fields.
+ */
+function ldScript(data: unknown): string {
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
+const PUBLISHER = {
+  "@type": "Organization",
+  name: "aisumate",
+  url: `${SITE_URL}/`,
+  logo: {
+    "@type": "ImageObject",
+    url: `${SITE_URL}/aisumate-logo-192.png`,
+  },
+};
 
 /** Only allow http(s) links through — never javascript:/data: etc. */
 function safeUrl(u: string): string {
@@ -265,122 +293,14 @@ ${opts.head ?? ""}<style>${STATIC_CSS}</style>
 <div class="wrap">
 <header><a href="/"><b>ai</b>sumate</a></header>
 ${opts.body}
-<footer><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+<footer><a href="/">aisumate</a> — AI Productivity Tools Directory · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 </div>
 </body>
 </html>`;
 }
 
-/* ------------------------- canonical de-duplication ------------------------ */
-
-/**
- * The same product is often listed in more than one table — a music tool sits
- * in both "AI Tools" and "Music & Voice", and the weekly picks / viral strips
- * re-list rows that already live elsewhere. Every copy used to get a static
- * page canonicalising to itself and its own sitemap entry, so crawlers saw
- * ~180 duplicate URLs and had to pick a winner themselves (Search Console
- * reports these as "duplicate without user-selected canonical"). Now one copy
- * is the canonical; the others point at it and stay out of the sitemap.
- */
-
-/** Rotating/promo surfaces: still real pages, but never the canonical copy. */
-const DEMOTED_TABLES = new Set([
-  "thisWeeksAiPicks",
-  "weeklyViralGithub",
-  "sumateTopRecommendations",
-  "ltds",
-]);
-
-/** Tie-break order when a listing sits in several evergreen tables. */
-const CANONICAL_RANK = [
-  "tools", "llms", "github", "videoImage", "musicVoice", "chatbots",
-  "freeApis", "freeLlmIde", "vibeCoding", "designerTools", "aiInfra",
-  "hardware", "testingTools", "aiSecurity", "businessProductivity",
-  "mcpProviders", "vpsCloud", "auSeoTools", "aiMedia", "aiInfluencers",
-  "aiSites", "aiDiscord",
-];
-
-/**
- * Identity of a listing: its outbound URL (host + path, normalised), because
- * two rows for the same product point at the same site. Falls back to the
- * name. Empty means "cannot be matched" — such a row is always its own
- * canonical, which is the safe direction to fail in.
- */
-function identityKey(e: Entry): string {
-  const raw = safeUrl(e.url);
-  if (raw) {
-    try {
-      const u = new URL(raw);
-      const host = u.hostname.replace(/^www\./, "").toLowerCase();
-      return `u:${host}${u.pathname.replace(/\/+$/, "").toLowerCase()}`;
-    } catch {
-      /* unparseable — fall through to the name */
-    }
-  }
-  const n = e.name.trim().toLowerCase();
-  return n ? `n:${n}` : "";
-}
-
-/**
- * A path segment reduced to characters that cannot escape a directory or
- * break out of an HTML attribute — the same reasoning as blogSlug(). Table
- * keys come from our own registry and Teable record ids are already
- * [A-Za-z0-9]+, so in practice this changes nothing; it is here because the
- * value lands in both `writeFileSync` and a `href`, and a single bad record
- * should not be able to write outside dist/public.
- */
-function safeSegment(s: string): string {
-  return String(s ?? "").replace(/[^A-Za-z0-9_-]/g, "");
-}
-
-function toolPath(e: Entry): string {
-  return `/tool/${safeSegment(e.tableKey)}/${safeSegment(e.id)}`;
-}
-
-/**
- * Which copy wins. Structural signals first — a demoted surface never wins,
- * then a fixed table order, then the record id — so a canonical does not flip
- * between builds when someone edits a description. "Has a review" is the one
- * content signal, kept as a coarse boolean for the same reason.
- */
-function betterCanonical(a: Entry, b: Entry): number {
-  const demoted = (e: Entry) => (DEMOTED_TABLES.has(e.tableKey) ? 1 : 0);
-  if (demoted(a) !== demoted(b)) return demoted(a) - demoted(b);
-  const unreviewed = (e: Entry) =>
-    cleanVerdict(e.verdict) || splitReviewItems(e.pros).length ? 0 : 1;
-  if (unreviewed(a) !== unreviewed(b)) return unreviewed(a) - unreviewed(b);
-  const rank = (e: Entry) => {
-    const i = CANONICAL_RANK.indexOf(e.tableKey);
-    return i === -1 ? CANONICAL_RANK.length : i;
-  };
-  if (rank(a) !== rank(b)) return rank(a) - rank(b);
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-
-/**
- * "<table>/<id>" -> the canonical path that copy must point at. Only the
- * losing copies appear; a listing with no duplicate is absent and keeps its
- * own path.
- */
-function canonicalMap(entries: Entry[]): Map<string, string> {
-  const groups = new Map<string, Entry[]>();
-  for (const e of entries) {
-    const key = identityKey(e);
-    if (!key) continue;
-    const g = groups.get(key);
-    if (g) g.push(e);
-    else groups.set(key, [e]);
-  }
-  const out = new Map<string, string>();
-  for (const group of Array.from(groups.values())) {
-    if (group.length < 2) continue;
-    const winner = [...group].sort(betterCanonical)[0];
-    for (const e of group) {
-      if (e !== winner) out.set(`${e.tableKey}/${e.id}`, toolPath(winner));
-    }
-  }
-  return out;
-}
+/* Canonical de-duplication lives in shared/canonicalListing.ts so the sitemap
+ * and its tests use one definition: same homepage AND same name. */
 
 /* ------------------------------- tool pages -------------------------------- */
 
@@ -428,6 +348,18 @@ function toolImage(e: Entry): { shot: string; ogImage: string } {
   return { shot, ogImage: shot || safeImgUrl(e.iconUrl) };
 }
 
+/** schema.org type for a listing, by table. Anything not named is software. */
+const LD_ITEM_TYPE: Record<string, string> = {
+  github: "SoftwareSourceCode",
+  weeklyViralGithub: "SoftwareSourceCode",
+  hardware: "Product",
+  vpsCloud: "Service",
+  aiInfluencers: "Thing",
+  aiSites: "Thing",
+  aiDiscord: "Thing",
+  aiMedia: "Thing",
+};
+
 function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const href = safeUrl(e.url);
   const stars = e.rating > 0 ? `★ ${e.rating}/5 · ` : "";
@@ -435,7 +367,7 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const title = `${e.name} — aisumate`;
   const metaDesc =
     cleanReviewText(e.desc) ||
-    `${e.name} on aisumate, the human-curated AI tools directory.`;
+    `${e.name} on aisumate, the AI tools directory.`;
   // A duplicate listing points at the copy that owns the content; og:url
   // follows the canonical so shares consolidate on the same URL too.
   const canonicalPath = canonicalOverride ?? toolPath(e);
@@ -459,6 +391,63 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
   const cleanedVerdict = cleanVerdict(e.verdict);
   const costParts = splitReviewItems(e.cost);
 
+  // Structured data: what the page is about, plus our review when there is one.
+  // The rating is emitted as reviewRating so search results can show stars
+  // (Duncan's call, 2026-12-12). Note it is a market-position scale
+  // (1 = Indie, 5 = Market Leader), which search engines display as plain
+  // stars. The same figure is printed on the page ("★ n/5"), as Google requires.
+  const hasRating = e.rating >= 1 && e.rating <= 5;
+  const pros = splitReviewItems(e.pros);
+  const cons = splitReviewItems(e.cons);
+  const noteList = (items: string[]) =>
+    items.length
+      ? {
+          "@type": "ItemList",
+          itemListElement: items.map((name, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name,
+          })),
+        }
+      : undefined;
+  const subject = {
+    "@type": LD_ITEM_TYPE[e.tableKey] ?? "SoftwareApplication",
+    name: e.name,
+    description: cleanDesc || undefined,
+    url: href || undefined,
+  };
+  const pageUrl = `${SITE_URL}${canonicalPath}`;
+  const ld = ldScript({
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: title,
+    url: pageUrl,
+    description: metaDescription(metaDesc),
+    inLanguage: "en",
+    isPartOf: { "@type": "WebSite", name: "aisumate", url: `${SITE_URL}/` },
+    about: subject,
+    mainEntity:
+      cleanedVerdict || pros.length || cons.length || hasRating
+        ? {
+            "@type": "Review",
+            itemReviewed: subject,
+            author: PUBLISHER,
+            publisher: PUBLISHER,
+            reviewRating: hasRating
+              ? {
+                  "@type": "Rating",
+                  ratingValue: e.rating,
+                  bestRating: 5,
+                  worstRating: 1,
+                }
+              : undefined,
+            reviewBody: cleanedVerdict || undefined,
+            positiveNotes: noteList(pros),
+            negativeNotes: noteList(cons),
+          }
+        : subject,
+  });
+
   const body =
     `<h1>${esc(e.name)}</h1>` +
     `<p class="meta">${stars}${e.category ? `<span class="pill">${esc(e.category)}</span>` : ""}${e.sponsored ? `<span class="pill">Sponsored</span>` : ""}</p>` +
@@ -481,7 +470,13 @@ function toolPageHtml(e: Entry, canonicalOverride?: string): string {
       ? `<a class="visit" href="${esc(href)}" rel="sponsored nofollow noopener noreferrer">Visit ${esc(e.name)}</a>`
       : "");
 
-  return staticShell({ title, metaDesc, canonicalPath, body, head });
+  return staticShell({
+    title,
+    metaDesc,
+    canonicalPath,
+    body,
+    head: head + ld + "\n",
+  });
 }
 
 function writeToolPages(
@@ -564,6 +559,24 @@ function blogPageHtml(e: BlogEntry): string {
     `<meta name="twitter:card" content="summary_large_image" />` +
     `<meta name="twitter:title" content="${esc(title)}" />` +
     `<meta name="twitter:description" content="${esc(metaDescription(metaDesc))}" />` +
+    "\n" +
+    ldScript({
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: e.name.slice(0, 110),
+      description: metaDescription(metaDesc),
+      url: `${SITE_URL}${canonicalPath}`,
+      mainEntityOfPage: `${SITE_URL}${canonicalPath}`,
+      // Only a well-formed date; a malformed one would invalidate the block.
+      datePublished: /^\d{4}-\d{2}-\d{2}/.test(e.publishedDate)
+        ? e.publishedDate
+        : undefined,
+      inLanguage: "en",
+      image: ogImage || `${SITE_URL}/aisumate-logo-192.png`,
+      articleSection: e.category || undefined,
+      author: { "@type": "Organization", name: e.author || "aisumate" },
+      publisher: PUBLISHER,
+    }) +
     "\n";
 
   // Markdown in, plain paragraphs out — same reasoning as reviewHtml().
@@ -637,9 +650,59 @@ function legalHtml(doc: LegalDoc, canonicalPath: string): string {
   });
 }
 
+function infoHtml(doc: InfoDoc, canonicalPath: string): string {
+  const body =
+    `<h1>${esc(doc.title)}</h1>` +
+    `<p>${linkifyEmail(esc(doc.intro))}</p>` +
+    doc.sections
+      .map(
+        s =>
+          `<h2>${esc(s.heading)}</h2>` +
+          s.paragraphs.map(p => `<p>${linkifyEmail(esc(p))}</p>`).join("")
+      )
+      .join("") +
+    (doc.links.length
+      ? `<p>${doc.links
+          .map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`)
+          .join(" · ")}</p>`
+      : "");
+  return staticShell({
+    title: `${doc.title} — aisumate`,
+    metaDesc: doc.intro,
+    canonicalPath,
+    body,
+  });
+}
+
+/** The contact address is public copy; make it a mailto in the static twin. */
+function linkifyEmail(escaped: string): string {
+  const email = "hello@aisumate.com";
+  return escaped.replaceAll(email, `<a href="mailto:${email}">${email}</a>`);
+}
+
 /* --------------------------------- catalog --------------------------------- */
 
-function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
+/** Blog posts for the crawler home page, newest first, each linked by name. */
+function blogLinksHtml(posts: BlogEntry[]): string {
+  if (!posts.length) return "";
+  const items = [...posts]
+    .sort((a, b) => b.publishedDate.localeCompare(a.publishedDate))
+    .map(p => {
+      const desc = p.desc ? ` — ${esc(metaDescription(p.desc, 160))}` : "";
+      const date = p.publishedDate
+        ? ` <time datetime="${esc(p.publishedDate.slice(0, 10))}">${esc(p.publishedDate.slice(0, 10))}</time>`
+        : "";
+      return `<li><a href="/blog/${esc(p.slug)}"><strong>${esc(p.name)}</strong></a>${date}${desc}</li>`;
+    })
+    .join("");
+  return `<section><h2>From the aisumate blog</h2><ul>${items}</ul></section>`;
+}
+
+function buildCatalogHtml(
+  entries: Entry[],
+  roundedTotal: string,
+  posts: BlogEntry[]
+): string {
   // Dedupe by name for DISPLAY (a tool can live in several tables) — the kept
   // entry's internal page is the link target. Tool pages exist for every entry.
   const seen = new Set<string>();
@@ -676,7 +739,13 @@ function buildCatalogHtml(entries: Entry[], roundedTotal: string): string {
     `${START}` +
     `<div id="seo" hidden>` +
     `<h1>aisumate — AI Productivity Tools Directory</h1>` +
-    `<p>Browse ${roundedTotal} human-curated AI tools, rated and reviewed in English and Spanish.</p>` +
+    // The name is spelled out in plain sentences on purpose: Google corrects
+    // "aisumate" to an unrelated word, and text that uses the name as a name
+    // is one of the signals that it is one. Keep these sentences true.
+    `<p>aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
+    `<p>aisumate also publishes a weekly AI news roundup and a weekly newsletter of new tools added to the directory. Contact aisumate at hello@aisumate.com.</p>` +
+    blogLinksHtml(posts) +
+    `<h2>The aisumate directory, by category</h2>` +
     sections +
     `</div>` +
     `${END}`
@@ -692,14 +761,18 @@ function roundedCount(count: number): string {
 function buildJsonLd(count: number): string {
   const description =
     count > 0
-      ? `Discover ${roundedCount(count)} human-curated AI productivity tools, rated and reviewed in English and Spanish.`
-      : "Discover human-curated AI productivity tools, rated and reviewed in English and Spanish.";
+      ? `Discover ${roundedCount(count)} AI productivity tools, rated and reviewed in English and Spanish.`
+      : "Discover AI productivity tools, rated and reviewed in English and Spanish.";
   const data = [
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "aisumate",
-      alternateName: "AI Productivity Tools Directory",
+      alternateName: [
+        "AI Sumate",
+        "aisumate.com",
+        "AI Productivity Tools Directory",
+      ],
       url: `${SITE_URL}/`,
       description,
     },
@@ -707,8 +780,12 @@ function buildJsonLd(count: number): string {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: "aisumate",
+      alternateName: ["AI Sumate", "aisumate.com"],
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/aisumate-logo-192.png`,
+      email: "hello@aisumate.com",
+      description:
+        "aisumate is a directory of AI tools, rated and reviewed in English and Spanish.",
     },
   ];
   return (
@@ -736,10 +813,11 @@ export function renderBotHome(shell: string, entries: Entry[]): string {
     throw new Error("seo shell is missing </head> or #root");
   }
   html = html.replace("</head>", `${jsonld}</head>`);
-  if (!entries.length) return html;
+  const posts = blogEntries(entries);
+  if (!entries.length && !posts.length) return html;
   return html.replace(
     '<div id="root">',
-    `${buildCatalogHtml(entries, roundedCount(entries.length))}<div id="root">`
+    `${buildCatalogHtml(entries, roundedCount(entries.length), posts)}<div id="root">`
   );
 }
 
@@ -753,6 +831,8 @@ function buildSitemap(
   const today = new Date().toISOString().slice(0, 10);
   const urls: string[] = [
     `${SITE_URL}/`,
+    `${SITE_URL}/about`,
+    `${SITE_URL}/contact`,
     `${SITE_URL}/privacy`,
     `${SITE_URL}/terms`,
     ...posts.map(p => `${SITE_URL}/blog/${p.slug}`),
@@ -799,6 +879,16 @@ async function main() {
     legalHtml(TERMS.en, "/terms"),
     "utf8"
   );
+  writeFileSync(
+    path.join(OUT, "about.html"),
+    infoHtml(ABOUT.en, "/about"),
+    "utf8"
+  );
+  writeFileSync(
+    path.join(OUT, "contact.html"),
+    infoHtml(CONTACT.en, "/contact"),
+    "utf8"
+  );
 
   // Best-effort catalogue: a failure here means no catalogue, never a broken build.
   let entries: Entry[] = [];
@@ -824,23 +914,37 @@ async function main() {
     "utf8"
   );
 
+  // Fetched before seo.html so the crawler home page can link every post.
+  const posts = await collectBlog();
+
   // seo.html — shell + catalogue when we have it (identical to app.html if not).
   const botHtml = entries.length
     ? humanHtml.replace(
         '<div id="root">',
-        `${buildCatalogHtml(entries, roundedCount(entries.length))}<div id="root">`
+        `${buildCatalogHtml(entries, roundedCount(entries.length), posts)}<div id="root">`
       )
     : humanHtml;
   writeFileSync(SEO_HTML, botHtml, "utf8");
 
+  // llms.txt — always written; it degrades to the fixed sections if Teable
+  // gave us nothing. Shared builder keeps About, Contact, and the affiliate
+  // disclosure, plus the name-spelling and listing notes already on main.
+  writeFileSync(
+    path.join(OUT, "llms.txt"),
+    buildLlmsTxt(
+      posts.map(p => ({ slug: p.slug, name: p.name, desc: p.desc })),
+      entries
+    ),
+    "utf8"
+  );
+
   // Static twins remain so a build can be inspected. Crawlers are routed to
   // server/seoLive.ts instead, which rebuilds from Teable on a one-hour cache.
-  const posts = await collectBlog();
   const blogPages = writeBlogPages(posts);
   let toolPages = 0;
   const canonicals = canonicalMap(entries);
   const sitemapUrls = entries.length
-    ? entries.length - canonicals.size + posts.length + 3
+    ? entries.length - canonicals.size + posts.length + 5
     : 0;
   if (entries.length) {
     toolPages = writeToolPages(entries, canonicals);
@@ -871,7 +975,7 @@ async function main() {
       `${toolPages} tool pages (${canonicals.size} canonicalised to a duplicate, not shipped) · ` +
       `${blogPages} blog pages (not shipped) · ` +
       `sitemap live (${sitemapUrls ? `${sitemapUrls} URLs` : "no catalogue at build"}) · ` +
-      `privacy/terms static · removed index.html.`
+      `about/contact/privacy/terms static · llms.txt · removed index.html.`
   );
 }
 

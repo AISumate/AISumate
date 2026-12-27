@@ -15,6 +15,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -57,76 +59,82 @@
 }
 
 :root {
-  /* Sau5 Light Mode — mirrors sau5-claude-op: Terracotta on Bone, Ink text, Tobacco muted */
-  --primary: #c8501e; /* Sau5 terracotta */
-  --primary-foreground: #f4efe6; /* bone */
-  --sidebar-primary: #c8501e;
-  --sidebar-primary-foreground: #f4efe6;
-  --chart-1: #c8501e; /* terracotta */
-  --chart-2: #8b6f47; /* tobacco */
-  --chart-3: #a03d12; /* burnt clay */
-  --chart-4: #6e6b3f; /* olive */
-  --chart-5: #b8863b; /* amber */
+  /* Light mode — black on white. Every surface, rule and piece of text is a
+     neutral; the only colour on the site is --action, which is reserved for
+     things you can press (and matches the logo). */
+  --action: #d2420b; /* brand orange, dark enough for white label text */
+  --action-foreground: #ffffff;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #ffffff;
+  --chart-1: #000000;
+  --chart-2: #5c5c5c;
+  --chart-3: #2e2e2e;
+  --chart-4: #8a8a8a;
+  --chart-5: #b5b5b5;
   --radius: 0.75rem;
-  --background: #f4efe6; /* bone */
-  --foreground: #1a1a1a; /* ink */
-  --card: #ffffff; /* paper */
-  --card-foreground: #1a1a1a;
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: #1a1a1a;
-  --secondary: #eae3d5; /* bone, one step deeper */
-  --secondary-foreground: #1a1a1a;
-  --muted: #eae3d5;
-  --muted-foreground: #8b6f47; /* tobacco */
-  --accent: #f1dfd2; /* terracotta tint */
-  --accent-foreground: #a03d12;
+  --popover-foreground: #000000;
+  --secondary: #f3f3f3;
+  --secondary-foreground: #000000;
+  --muted: #f3f3f3;
+  --muted-foreground: #5c5c5c;
+  --accent: #ededed;
+  --accent-foreground: #000000;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: #e0d7c6; /* bone hairline */
-  --input: #e0d7c6;
-  --ring: #c8501e;
-  --sidebar: #f4efe6;
-  --sidebar-foreground: #1a1a1a;
-  --sidebar-accent: #f1dfd2;
-  --sidebar-accent-foreground: #a03d12;
-  --sidebar-border: #e0d7c6;
-  --sidebar-ring: #c8501e;
+  --border: #e2e2e2;
+  --input: #e2e2e2;
+  --ring: #000000;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-accent: #ededed;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e2e2e2;
+  --sidebar-ring: #000000;
 }
 
 .dark {
-  /* Sau5 Dark Mode — mirrors sau5-claude-op .dark: near-black bone, warm ink text */
-  --primary: #d96a35; /* terracotta, lifted for dark bg */
-  --primary-foreground: #0e0e0e;
-  --sidebar-primary: #d96a35;
-  --sidebar-primary-foreground: #0e0e0e;
-  --background: #0e0e0e; /* dark bone */
-  --foreground: #ede7dc; /* warm ink */
-  --card: #181818; /* dark paper */
-  --card-foreground: #ede7dc;
-  --popover: #181818;
-  --popover-foreground: #ede7dc;
-  --secondary: #232220;
-  --secondary-foreground: #ddd5c8;
-  --muted: #232220;
-  --muted-foreground: #a08b72; /* dark tobacco */
-  --accent: #2c201a; /* terracotta-tinted dark */
-  --accent-foreground: #e8946b;
+  /* Dark mode — white on black, same rule: colour only on pressable things. */
+  --action: #ff6b2c; /* brand orange, lifted for a black ground */
+  --action-foreground: #000000;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #0c0c0c;
+  --card-foreground: #ffffff;
+  --popover: #0c0c0c;
+  --popover-foreground: #ffffff;
+  --secondary: #171717;
+  --secondary-foreground: #ffffff;
+  --muted: #171717;
+  --muted-foreground: #a3a3a3;
+  --accent: #1f1f1f;
+  --accent-foreground: #ffffff;
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: #2a2925;
-  --input: #2a2925;
-  --ring: #d96a35;
-  --chart-1: #d96a35; /* terracotta */
-  --chart-2: #a08b72; /* tobacco */
-  --chart-3: #e8946b; /* clay */
-  --chart-4: #8f8b5a; /* olive */
-  --chart-5: #cfa45e; /* amber */
-  --sidebar: #121212;
-  --sidebar-foreground: #ede7dc;
-  --sidebar-accent: #2c201a;
-  --sidebar-accent-foreground: #e8946b;
-  --sidebar-border: #2a2925;
-  --sidebar-ring: #d96a35;
+  --border: #262626;
+  --input: #262626;
+  --ring: #ffffff;
+  --chart-1: #ffffff;
+  --chart-2: #a3a3a3;
+  --chart-3: #d4d4d4;
+  --chart-4: #737373;
+  --chart-5: #525252;
+  --sidebar: #000000;
+  --sidebar-foreground: #ffffff;
+  --sidebar-accent: #1f1f1f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262626;
+  --sidebar-ring: #ffffff;
 }
 
 @layer base {
@@ -202,49 +210,28 @@
     background: rgba(14, 14, 14, 0.5);
     backdrop-filter: blur(12px) saturate(150%);
     -webkit-backdrop-filter: blur(12px) saturate(150%);
-    border: 1px solid rgba(217, 106, 53, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   }
 
-  /* Tool card color accents — rotating Sau5 earthy tones */
-  .tool-accent-0 {
-    --tool-accent: #c8501e;
-  } /* terracotta */
-  .tool-accent-1 {
-    --tool-accent: #8b6f47;
-  } /* tobacco */
-  .tool-accent-2 {
-    --tool-accent: #a03d12;
-  } /* burnt clay */
-  .tool-accent-3 {
-    --tool-accent: #6e6b3f;
-  } /* olive */
-  .tool-accent-4 {
-    --tool-accent: #b8863b;
-  } /* amber */
+  /* Tool card accents — the site is black and white, so every card's accent is
+     the ink colour. The six classes remain so components need no changes. */
+  .tool-accent-0,
+  .tool-accent-1,
+  .tool-accent-2,
+  .tool-accent-3,
+  .tool-accent-4,
   .tool-accent-5 {
-    --tool-accent: #7a6a55;
-  } /* taupe */
-
-  /* Dark mode: lifted accents for visibility */
-  .dark .tool-accent-0 {
-    --tool-accent: #d96a35;
-  } /* terracotta */
-  .dark .tool-accent-1 {
-    --tool-accent: #a08b72;
-  } /* tobacco */
-  .dark .tool-accent-2 {
-    --tool-accent: #e8946b;
-  } /* clay */
-  .dark .tool-accent-3 {
-    --tool-accent: #8f8b5a;
-  } /* olive */
-  .dark .tool-accent-4 {
-    --tool-accent: #cfa45e;
-  } /* amber */
+    --tool-accent: #000000;
+  }
+  .dark .tool-accent-0,
+  .dark .tool-accent-1,
+  .dark .tool-accent-2,
+  .dark .tool-accent-3,
+  .dark .tool-accent-4,
   .dark .tool-accent-5 {
-    --tool-accent: #9c8c77;
-  } /* taupe */
+    --tool-accent: #ffffff;
+  }
 
   /* Hairline grid background — 32px ink grid, same as the Command Centre */
   .grid-pattern-bg {
@@ -256,8 +243,8 @@
 
   .dark .grid-pattern-bg {
     background-image:
-      linear-gradient(rgba(237, 231, 220, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(237, 231, 220, 0.04) 1px, transparent 1px);
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
     background-size: 32px 32px;
   }
 
@@ -407,9 +394,9 @@
   }
 }
 
-/* Active tab in terracotta — unlayered so it wins over Tailwind utilities */
+/* Active tab in the action colour — unlayered so it wins over Tailwind utilities */
 [role="tablist"] [role="tab"][data-state="active"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--primary) 35%, transparent);
+  background: var(--action);
+  color: var(--action-foreground);
+  box-shadow: none;
 }

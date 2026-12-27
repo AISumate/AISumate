@@ -168,13 +168,32 @@ const cleanText = cleanReviewText;
 const CONFIDENCE_STYLES: Record<
   string,
   {
+    /** Pill colours. Confidence is the one deliberate exception to the
+     *  black-and-white rule: it sits beside the black AI-first badge and was
+     *  hard to tell apart, so high is light green and low is light red. The
+     *  same tints are used in both themes; medium stays neutral. */
+    pill: string;
+    /** How much of the dot is filled (full, half, empty ring), so the level
+     *  never depends on colour alone. */
     dot: string;
     labelKey: "confidenceHigh" | "confidenceMedium" | "confidenceLow";
   }
 > = {
-  high: { dot: "#4E7A4E", labelKey: "confidenceHigh" },
-  medium: { dot: "#B8863B", labelKey: "confidenceMedium" },
-  low: { dot: "#A03D12", labelKey: "confidenceLow" },
+  high: {
+    pill: "border-transparent bg-[#bbf7d0] text-[#14532d]",
+    dot: "currentColor",
+    labelKey: "confidenceHigh",
+  },
+  medium: {
+    pill: "border-border text-muted-foreground",
+    dot: "linear-gradient(90deg, currentColor 50%, transparent 50%)",
+    labelKey: "confidenceMedium",
+  },
+  low: {
+    pill: "border-transparent bg-[#fecaca] text-[#7f1d1d]",
+    dot: "transparent",
+    labelKey: "confidenceLow",
+  },
 };
 
 /**
@@ -253,12 +272,12 @@ export function ConfidenceBadge({ level }: { level?: string }) {
   if (!style) return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted-foreground"
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${style.pill}`}
       style={{ fontFamily: "var(--font-mono)" }}
     >
       <span
-        className="h-1.5 w-1.5 rounded-full shrink-0"
-        style={{ backgroundColor: style.dot }}
+        className="h-2 w-2 shrink-0 rounded-full border border-current"
+        style={{ background: style.dot }}
       />
       {t(style.labelKey)}
     </span>
@@ -361,7 +380,7 @@ export function ReviewDetails({ review }: { review: ReviewInfo }) {
                   key={i}
                   className="flex gap-1.5 text-xs text-popover-foreground leading-snug"
                 >
-                  <span className="shrink-0" style={{ color: "#4E7A4E" }}>
+                  <span className="shrink-0 font-bold text-foreground">
                     +
                   </span>
                   {item}
@@ -382,7 +401,7 @@ export function ReviewDetails({ review }: { review: ReviewInfo }) {
                   key={i}
                   className="flex gap-1.5 text-xs text-popover-foreground leading-snug"
                 >
-                  <span className="shrink-0" style={{ color: "#A03D12" }}>
+                  <span className="shrink-0 font-bold text-foreground">
                     −
                   </span>
                   {item}
@@ -440,11 +459,9 @@ export function VisitButton({
     <Button
       asChild
       size="sm"
+      // No inline colour: the Button's default variant is the site's action
+      // colour, the one hue on an otherwise black-and-white page.
       className={compact ? "h-7 px-3 text-xs" : (className ?? "w-full")}
-      style={{
-        backgroundColor: "var(--tool-accent, var(--primary))",
-        color: "oklch(0.96 0.01 60)",
-      }}
     >
       {/* sponsored+nofollow: this is a directory whose outbound links may become
           affiliate links — Google requires rel=sponsored on paid links, and

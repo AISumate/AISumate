@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { NewsletterDialog } from "@/components/NewsletterDialog";
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -26,7 +27,9 @@ export function Header() {
             aria-hidden="true"
             width={48}
             height={48}
-            className="h-10 w-10 shrink-0 rounded-full sm:h-12 sm:w-12"
+            // The mark is a black disc: on the black page it needs a hairline
+            // ring to keep its shape.
+            className="h-10 w-10 shrink-0 rounded-full sm:h-12 sm:w-12 dark:ring-1 dark:ring-white/35"
           />
           <span
             className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl"
@@ -39,6 +42,8 @@ export function Header() {
 
         {/* Controls */}
         <div className="flex items-center gap-2">
+          <NewsletterDialog variant="header" />
+
           {/* Language pill toggle */}
           <div className="flex items-center gap-0.5 rounded-full border border-border bg-secondary p-0.5">
             <button
