@@ -1,7 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
-import { DirectoryBrowse } from "@/components/DirectoryBrowse";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Footer } from "@/components/Footer";
 
@@ -18,7 +17,6 @@ export default function Home() {
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
       <Hero toolCount={totalTools} isLoading={countLoading} />
-      <DirectoryBrowse />
       <SectionTabs />
       <Footer />
     </div>

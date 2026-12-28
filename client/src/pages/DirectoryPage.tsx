@@ -45,7 +45,7 @@ export function DirectoryPage({ kind }: { kind: DirectoryKind }) {
       <Header />
       <main className="container flex-1 py-7">
         <Link
-          href="/#browse"
+          href="/#directory"
           className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />

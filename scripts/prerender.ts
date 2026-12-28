@@ -806,8 +806,7 @@ function buildCatalogHtml(
   entries: Entry[],
   roundedTotal: string,
   posts: BlogEntry[],
-  categories: DirectoryPageModel[],
-  best: DirectoryPageModel[]
+  categories: DirectoryPageModel[]
 ): string {
   // Dedupe by name for DISPLAY (a tool can live in several tables) — the kept
   // entry's internal page is the link target. Tool pages exist for every entry.
@@ -848,15 +847,10 @@ function buildCatalogHtml(
     })
     .join("");
 
-  const catNav = categories
-    .map(page => `<a href="${esc(page.path)}">${esc(page.label)}</a>`)
-    .join("");
-  const bestNav = best
-    .map(page => `<a href="${esc(page.path)}">${esc(page.h1)}</a>`)
-    .join("");
-
   // Visible directory. Not display:none, not the hidden attribute — crawlers
-  // were discounting the old hidden block.
+  // were discounting the old hidden block. Category and best-of pages stay
+  // linked from the listing headings and the sitemap; the pill chip nav is
+  // omitted because it rendered as a wall of chips on the home page.
   return (
     `${START}` +
     `<main id="directory">` +
@@ -869,8 +863,6 @@ function buildCatalogHtml(
     `<p>aisumate (aisumate.com, also written AI Sumate) is a directory of AI tools. We find the tools so you don't have to: browse ${roundedTotal} AI tools, each rated and reviewed by aisumate in English and Spanish.</p>` +
     `<p>aisumate also publishes a weekly AI news roundup and a weekly newsletter of new tools added to the directory. Contact aisumate at hello@aisumate.com.</p>` +
     `<p class="note">Affiliate links may be added to some sites, which provides funding to keep this site alive.</p>` +
-    (catNav ? `<h2>Browse by category</h2><nav class="nav" aria-label="Categories">${catNav}</nav>` : "") +
-    (bestNav ? `<h2>Best of the directory</h2><nav class="nav" aria-label="Best of">${bestNav}</nav>` : "") +
     blogLinksHtml(posts) +
     `<h2>The aisumate directory, by category</h2>` +
     sections +
@@ -1200,8 +1192,7 @@ export function renderBotHome(shell: string, entries: Entry[]): string {
     entries,
     roundedCount(entries.length),
     posts,
-    pages.filter(page => page.kind === "category"),
-    pages.filter(page => page.kind === "best")
+    pages.filter(page => page.kind === "category")
   );
   return html.replace('<div id="root">', `${catalog}<div id="root">`);
 }
@@ -1272,7 +1263,7 @@ async function main() {
   const best = directoryPages.filter(page => page.kind === "best");
   const categoryPaths = new Map(categories.map(page => [page.label, page.path]));
   const catalog = entries.length
-    ? buildCatalogHtml(entries, roundedCount(entries.length), posts, categories, best)
+    ? buildCatalogHtml(entries, roundedCount(entries.length), posts, categories)
     : "";
 
   // app.html — human shell. The catalogue is in <noscript> so a browser with
