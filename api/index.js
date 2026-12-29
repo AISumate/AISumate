@@ -893,6 +893,13 @@ async function fetchWeeklyViralGithubRepos() {
       };
     });
     repos.sort((a, b) => {
+      const aWeek = a.weekEnding || "";
+      const bWeek = b.weekEnding || "";
+      if (aWeek !== bWeek) {
+        if (!aWeek) return 1;
+        if (!bWeek) return -1;
+        return aWeek < bWeek ? 1 : -1;
+      }
       const ar = a.weeklyRank || Infinity;
       const br = b.weeklyRank || Infinity;
       return ar !== br ? ar - br : b.starsThisWeek - a.starsThisWeek;

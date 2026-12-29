@@ -819,8 +819,16 @@ export async function fetchWeeklyViralGithubRepos(): Promise<
         ...reviewFields(f),
       };
     });
-    // Weekly Rank ascending (1 = most viral); unranked rows sink to the bottom.
+    // Latest Week Ending first (missing dates last), then Weekly Rank
+    // ascending (1 = most viral; unranked rows sink to the bottom).
     repos.sort((a, b) => {
+      const aWeek = a.weekEnding || "";
+      const bWeek = b.weekEnding || "";
+      if (aWeek !== bWeek) {
+        if (!aWeek) return 1;
+        if (!bWeek) return -1;
+        return aWeek < bWeek ? 1 : -1;
+      }
       const ar = a.weeklyRank || Infinity;
       const br = b.weeklyRank || Infinity;
       return ar !== br ? ar - br : b.starsThisWeek - a.starsThisWeek;

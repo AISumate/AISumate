@@ -187,7 +187,8 @@ const sampleRepos = [
   },
 ];
 
-// Pre-sorted by Weekly Rank ascending (as fetchWeeklyViralGithubRepos would do)
+// Pre-sorted by latest Week Ending first, then Weekly Rank ascending
+// (as fetchWeeklyViralGithubRepos would do)
 const sampleWeeklyViralRepos = [
   {
     id: "w1",
@@ -531,7 +532,7 @@ describe("weeklyViralGithub.list", () => {
     vi.clearAllMocks();
   });
 
-  it("returns all weekly viral repos, ranked (Weekly Rank ascending)", async () => {
+  it("returns all weekly viral repos, latest week first then Weekly Rank ascending", async () => {
     mockFetchWeeklyViralGithubRepos.mockResolvedValue(sampleWeeklyViralRepos);
     const { ctx } = createPublicContext();
     const caller = appRouter.createCaller(ctx);
